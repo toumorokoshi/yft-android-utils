@@ -43,7 +43,8 @@
     extract ATX headings and deduplicated anchor slugs from markdown text.
   - `navigation_sidebar.dart`: `NavigationSidebarScaffold`, wrapping main
     screens with an app bar toggle button and an animated right-hand panel
-    for document outline and file navigation (Quick Open and recent files).
+    for file navigation (Quick Open and a nested Recent files dialog at the
+    top) and the document outline.
 - `app/lib/src/markdown_editor/`: the markdown sub-app.
   - `formatting_ribbon.dart`: the horizontal formatting toolbar shown while
     editing.

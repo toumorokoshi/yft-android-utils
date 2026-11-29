@@ -105,9 +105,9 @@ with fzf-style fuzzy matching, reached from the app bars.
 
 ## Navigation sidebar
 
-- **Only recent files are listed inline.** The sidebar's Files section
-  offers Quick Open and recent files, rather than browsing the saved root
-  folder's directory tree inline.
+- **Only recent files are listed in the file picker.** The sidebar's Files
+  section offers Quick Open and a nested Recent files dialog, rather than
+  browsing the saved root folder's directory tree inline.
 - **Only ATX headings are outlined.** Setext-style headings (`===` /
   `---` underlines) are not parsed into the document outline.
 - **Jumping to a heading in edit mode focuses the text field.** Tapping

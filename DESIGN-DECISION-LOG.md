@@ -1,5 +1,20 @@
 # Design Decision Log
 
+## 2026-11-29: Nested recent files dialog and top-placed Quick Open in navigation sidebar
+
+In `MarkdownEditorPage`, the navigation sidebar previously placed `Outline` at
+the top and `Files` (`Quick open` plus up to 10 inline recent files) below it,
+requiring scrolling past long outlines to reach file navigation.
+
+- **Files section at the very top.** `_NavigationSidebarPanel` now renders the
+  `Files` section (`Quick open` followed by `Recent files`) above `Outline`,
+  so `Quick open` is always at the top of the sidebar.
+- **Nested `Recent files` dialog.** Instead of listing all recent files inline
+  in the sidebar, tapping `Recent files` loads the latest list from
+  `services.recents.load()` and opens `_RecentFilesDialog` (`AlertDialog`) on
+  top of the sidebar, keeping the sidebar compact while still allowing quick
+  switching between recent files.
+
 ## 2026-11-27: Release 0.3.1
 
 Bumped the app version from `0.3.0+3` to `0.3.1+4` and tagged `v0.3.1` to

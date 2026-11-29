@@ -13,9 +13,9 @@ import 'markdown_outline.dart';
 /// toggle button.
 ///
 /// The sidebar starts collapsed so screens use the full viewport until
-/// expanded. When expanded, it shows the markdown document outline (if
-/// [onHeadingTap] is provided) and file navigation (Quick Open and recent
-/// files, if [services] is provided).
+/// expanded. When expanded, it shows file navigation at the top (Quick Open and
+/// a nested Recent files dialog, if [services] is provided) followed by the
+/// markdown document outline (if [onHeadingTap] is provided).
 class NavigationSidebarScaffold extends StatefulWidget {
   const NavigationSidebarScaffold({
     super.key,
@@ -45,23 +45,13 @@ class NavigationSidebarScaffold extends StatefulWidget {
 
 class _NavigationSidebarScaffoldState extends State<NavigationSidebarScaffold> {
   bool _expanded = false;
-  List<Document> _recent = const [];
 
   void _toggle() {
-    final next = !_expanded;
-    setState(() => _expanded = next);
-    if (next) unawaited(_loadRecent());
+    setState(() => _expanded = !_expanded);
   }
 
   void _collapse() {
     if (_expanded) setState(() => _expanded = false);
-  }
-
-  Future<void> _loadRecent() async {
-    final services = widget.services;
-    if (services == null) return;
-    final recent = await services.recents.load();
-    if (mounted) setState(() => _recent = recent);
   }
 
   Future<void> _quickOpen() async {
@@ -77,6 +67,23 @@ class _NavigationSidebarScaffoldState extends State<NavigationSidebarScaffold> {
     unawaited(
       openMarkdownEditor(navigator, services, document, aboveLauncher: true),
     );
+  }
+
+  Future<void> _openRecentFilesDialog() async {
+    final services = widget.services;
+    if (services == null) return;
+    final recent = await services.recents.load();
+    if (!mounted) return;
+    final selected = await showDialog<Document>(
+      context: context,
+      builder: (context) => _RecentFilesDialog(
+        recent: recent,
+        currentDocument: widget.currentDocument,
+      ),
+    );
+    if (selected != null && mounted) {
+      _openDocument(selected);
+    }
   }
 
   void _openDocument(Document document) {
@@ -129,11 +136,9 @@ class _NavigationSidebarScaffoldState extends State<NavigationSidebarScaffold> {
                       outline: widget.outline,
                       onHeadingTap: widget.onHeadingTap,
                       services: widget.services,
-                      recent: _recent,
-                      currentDocument: widget.currentDocument,
                       onCollapse: _collapse,
                       onQuickOpen: _quickOpen,
-                      onDocumentTap: _openDocument,
+                      onRecentFiles: _openRecentFilesDialog,
                     ),
                   )
                 : const SizedBox.shrink(),
@@ -149,21 +154,17 @@ class _NavigationSidebarPanel extends StatelessWidget {
     required this.outline,
     required this.onHeadingTap,
     required this.services,
-    required this.recent,
-    required this.currentDocument,
     required this.onCollapse,
     required this.onQuickOpen,
-    required this.onDocumentTap,
+    required this.onRecentFiles,
   });
 
   final List<MarkdownHeading> outline;
   final ValueChanged<MarkdownHeading>? onHeadingTap;
   final AppServices? services;
-  final List<Document> recent;
-  final Document? currentDocument;
   final VoidCallback onCollapse;
   final VoidCallback onQuickOpen;
-  final ValueChanged<Document> onDocumentTap;
+  final VoidCallback onRecentFiles;
 
   @override
   Widget build(BuildContext context) {
@@ -201,6 +202,25 @@ class _NavigationSidebarPanel extends StatelessWidget {
                   child: ListView(
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     children: [
+                      if (services != null) ...[
+                        _SectionHeader('Files', theme: theme),
+                        ListTile(
+                          key: const Key('sidebar-quick-open'),
+                          dense: true,
+                          leading: const Icon(Icons.search),
+                          title: const Text('Quick open'),
+                          onTap: onQuickOpen,
+                        ),
+                        ListTile(
+                          key: const Key('sidebar-recent-files'),
+                          dense: true,
+                          leading: const Icon(Icons.history),
+                          title: const Text('Recent files'),
+                          trailing: const Icon(Icons.chevron_right, size: 18),
+                          onTap: onRecentFiles,
+                        ),
+                        if (onHeadingTap != null) const Divider(height: 16),
+                      ],
                       if (onHeadingTap != null) ...[
                         _SectionHeader('Outline', theme: theme),
                         if (outline.isEmpty)
@@ -223,37 +243,6 @@ class _NavigationSidebarPanel extends StatelessWidget {
                               ),
                               onTap: () => onHeadingTap!(heading),
                             ),
-                        if (services != null) const Divider(height: 16),
-                      ],
-                      if (services != null) ...[
-                        _SectionHeader('Files', theme: theme),
-                        ListTile(
-                          key: const Key('sidebar-quick-open'),
-                          dense: true,
-                          leading: const Icon(Icons.search),
-                          title: const Text('Quick open'),
-                          onTap: onQuickOpen,
-                        ),
-                        if (recent.isEmpty)
-                          const ListTile(
-                            dense: true,
-                            title: Text('No recent files'),
-                          )
-                        else ...[
-                          _SectionHeader('Recent', theme: theme),
-                          for (final document in recent)
-                            ListTile(
-                              dense: true,
-                              leading: const Icon(Icons.description_outlined),
-                              title: Text(
-                                document.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              selected: document.uri == currentDocument?.uri,
-                              onTap: () => onDocumentTap(document),
-                            ),
-                        ],
                       ],
                     ],
                   ),
@@ -263,6 +252,53 @@ class _NavigationSidebarPanel extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _RecentFilesDialog extends StatelessWidget {
+  const _RecentFilesDialog({
+    required this.recent,
+    required this.currentDocument,
+  });
+
+  final List<Document> recent;
+  final Document? currentDocument;
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      key: const Key('recent-files-dialog'),
+      title: const Text('Recent files'),
+      content: recent.isEmpty
+          ? const Text('No recent files')
+          : SizedBox(
+              width: double.maxFinite,
+              child: ListView.builder(
+                shrinkWrap: true,
+                itemCount: recent.length,
+                itemBuilder: (context, index) {
+                  final document = recent[index];
+                  return ListTile(
+                    dense: true,
+                    leading: const Icon(Icons.description_outlined),
+                    title: Text(
+                      document.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    selected: document.uri == currentDocument?.uri,
+                    onTap: () => Navigator.of(context).pop(document),
+                  );
+                },
+              ),
+            ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Close'),
+        ),
+      ],
     );
   }
 }

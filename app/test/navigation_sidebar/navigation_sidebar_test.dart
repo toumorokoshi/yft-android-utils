@@ -71,7 +71,7 @@ void main() {
     expect(tapped?.offset, 10);
   });
 
-  testWidgets('lists recent files and opens a tapped file in the editor', (
+  testWidgets('opens recent files dialog and opens a tapped file in editor', (
     tester,
   ) async {
     final store = FakeDocumentStore(
@@ -96,14 +96,88 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('sidebar-quick-open')), findsOneWidget);
+    expect(find.byKey(const Key('sidebar-recent-files')), findsOneWidget);
+    expect(find.text('notes.md'), findsNothing);
+    expect(find.text('todo.md'), findsNothing);
+
+    await tester.tap(find.byKey(const Key('sidebar-recent-files')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('recent-files-dialog')), findsOneWidget);
     expect(find.text('notes.md'), findsOneWidget);
     expect(find.text('todo.md'), findsOneWidget);
 
     await tester.tap(find.text('todo.md'));
     await tester.pumpAndSettle();
 
+    expect(find.byKey(const Key('recent-files-dialog')), findsNothing);
     expect(find.byType(MarkdownEditorPage), findsOneWidget);
     expect(find.text('todo.md'), findsOneWidget);
+  });
+
+  testWidgets('recent files dialog shows empty message and closes', (
+    tester,
+  ) async {
+    final services = fakeServices(recents: FakeRecentDocuments());
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: NavigationSidebarScaffold(
+          title: const Text('Home'),
+          services: services,
+          body: const SizedBox.expand(),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byKey(const Key('toggle-sidebar')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('sidebar-recent-files')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('recent-files-dialog')), findsOneWidget);
+    expect(find.text('No recent files'), findsOneWidget);
+
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('recent-files-dialog')), findsNothing);
+    expect(find.byKey(const Key('navigation-sidebar')), findsOneWidget);
+  });
+
+  testWidgets('places quick open row at the very top above outline', (
+    tester,
+  ) async {
+    final services = fakeServices();
+    const headings = [
+      MarkdownHeading(level: 1, title: 'Intro', anchor: 'intro', offset: 0),
+    ];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: NavigationSidebarScaffold(
+          title: const Text('Editor'),
+          services: services,
+          outline: headings,
+          onHeadingTap: (_) {},
+          body: const SizedBox.expand(),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byKey(const Key('toggle-sidebar')));
+    await tester.pumpAndSettle();
+
+    final quickOpenY = tester
+        .getTopLeft(find.byKey(const Key('sidebar-quick-open')))
+        .dy;
+    final recentFilesY = tester
+        .getTopLeft(find.byKey(const Key('sidebar-recent-files')))
+        .dy;
+    final outlineY = tester.getTopLeft(find.text('Outline')).dy;
+
+    expect(quickOpenY, lessThan(recentFilesY));
+    expect(recentFilesY, lessThan(outlineY));
   });
 
   testWidgets('jumps to heading offset in MarkdownEditorPage edit mode', (
