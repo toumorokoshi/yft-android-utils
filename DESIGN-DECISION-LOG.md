@@ -1,5 +1,25 @@
 # Design Decision Log
 
+## 2026-11-29: Clickable links in markdown edit view
+
+Links (`#anchor` and external `http`/`https`/`mailto`/`tel` URLs) were only
+clickable in the rendered preview, forcing users to toggle modes to follow a
+link while writing.
+
+- **Style links in `MarkdownTextEditingController.buildTextSpan`.**
+  `findMarkdownLinks` scans raw markdown outside fenced code blocks, inline
+  code spans, and image links for `[text](href)`, `<url>`, and bare
+  `http`/`https` URLs, and `MarkdownTextEditingController` styles recognized
+  `AnchorLink` and `ExternalLink` spans with the theme's primary color and
+  underline while preserving IME composing underlines.
+- **Handle taps via `TextField.onTap` instead of `TapGestureRecognizer`.**
+  Flutter's `RenderEditable` asserts `readOnly && !obscureText` when an
+  editable `TextField` contains `TextSpan` gesture recognizers. Instead,
+  `MarkdownEditorPage` checks `markdownLinkAtOffset` at the collapsed tap
+  cursor in `TextField.onTap`, launching external URIs via `LinkLauncher` or
+  jumping to the matching `MarkdownHeading` offset from
+  `parseMarkdownHeadings`.
+
 ## 2026-11-27: Release 0.3.1
 
 Bumped the app version from `0.3.0+3` to `0.3.1+4` and tagged `v0.3.1` to

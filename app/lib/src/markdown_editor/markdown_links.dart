@@ -101,3 +101,118 @@ class HeadingAnchorRegistry {
   /// The registered slugs in document order, exposed for testing.
   Iterable<String> get slugs => _keys.keys;
 }
+
+/// A markdown link span located in raw editor text.
+@immutable
+class MarkdownTextLink {
+  const MarkdownTextLink({
+    required this.start,
+    required this.end,
+    required this.href,
+    required this.target,
+  });
+
+  /// Inclusive start character offset in the source text.
+  final int start;
+
+  /// Exclusive end character offset in the source text.
+  final int end;
+
+  /// Raw link destination string.
+  final String href;
+
+  /// Classified target for [href].
+  final MarkdownLinkTarget target;
+}
+
+final _fencePattern = RegExp(r'^[ ]{0,3}(`{3,}|~{3,})');
+final _trailingUrlPunctuation = RegExp(r'[.,;:!?]+$');
+final _linkScanPattern = RegExp(
+  r'`[^`\r\n]+`'
+  r'|!\[[^\]\r\n]*\]\([^)\r\n]*\)'
+  r'|(?<!\\)\[[^\]\r\n]+\]\((?:<([^>\r\n]+)>|((?:[^\s()]+|\([^\s()]*\))+))(?:\s+(?:"[^"\r\n]*"|'
+  r"'[^'\r\n]*'))?\)"
+  r'|<((?:https?://|mailto:|tel:)[^>\s]+)>'
+  r'|(?<![\w/])(https?://[^\s<>\[\]()]+(?:\([^\s<>\[\]()]*\)[^\s<>\[\]()]*)*)',
+  caseSensitive: false,
+);
+
+/// Finds clickable markdown links (`[text](href)`, `<url>`, and bare
+/// `http`/`https` URLs) in raw [markdown], ignoring fenced code blocks,
+/// inline code spans, and image links.
+List<MarkdownTextLink> findMarkdownLinks(String markdown) {
+  if (markdown.isEmpty) return const [];
+  final links = <MarkdownTextLink>[];
+  String? activeFenceChar;
+  var activeFenceLength = 0;
+  var offset = 0;
+
+  for (final rawLine in markdown.split('\n')) {
+    final line = rawLine.endsWith('\r')
+        ? rawLine.substring(0, rawLine.length - 1)
+        : rawLine;
+
+    final fenceMatch = _fencePattern.firstMatch(line);
+    if (fenceMatch != null) {
+      final marker = fenceMatch.group(1)!;
+      final fenceChar = marker[0];
+      if (activeFenceChar == null) {
+        activeFenceChar = fenceChar;
+        activeFenceLength = marker.length;
+      } else if (fenceChar == activeFenceChar &&
+          marker.length >= activeFenceLength &&
+          line.substring(fenceMatch.end).trim().isEmpty) {
+        activeFenceChar = null;
+        activeFenceLength = 0;
+      }
+      offset += rawLine.length + 1;
+      continue;
+    }
+
+    if (activeFenceChar == null) {
+      for (final match in _linkScanPattern.allMatches(line)) {
+        final inlineDest = match.group(1) ?? match.group(2);
+        final angleDest = match.group(3);
+        final bareUrl = match.group(4);
+
+        String? href;
+        final start = offset + match.start;
+        var end = offset + match.end;
+
+        if (inlineDest != null) {
+          href = inlineDest;
+        } else if (angleDest != null) {
+          href = angleDest;
+        } else if (bareUrl != null) {
+          final trimmed = bareUrl.replaceFirst(_trailingUrlPunctuation, '');
+          if (trimmed.isEmpty) continue;
+          href = trimmed;
+          end = start + trimmed.length;
+        }
+
+        if (href == null) continue;
+        final target = parseMarkdownLink(href);
+        if (target is UnsupportedLink) continue;
+        links.add(
+          MarkdownTextLink(start: start, end: end, href: href, target: target),
+        );
+      }
+    }
+
+    offset += rawLine.length + 1;
+  }
+
+  return links;
+}
+
+/// Returns the clickable [MarkdownTextLink] containing character [offset], or
+/// `null` if [offset] does not fall inside a link.
+MarkdownTextLink? markdownLinkAtOffset(String markdown, int offset) {
+  if (offset < 0 || offset >= markdown.length) return null;
+  for (final link in findMarkdownLinks(markdown)) {
+    if (offset >= link.start && offset < link.end) {
+      return link;
+    }
+  }
+  return null;
+}

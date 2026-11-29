@@ -88,6 +88,49 @@ class _MarkdownEditorPageState extends State<MarkdownEditorPage> {
     _editorFocusNode.requestFocus();
   }
 
+  Future<void> _launchExternalLink(Uri uri) async {
+    try {
+      final launched = await widget.links.launch(uri);
+      if (!launched && mounted) {
+        _showMessage('Could not open $uri');
+      }
+    } on Exception catch (error, stackTrace) {
+      _log.warning('could not open $uri', error, stackTrace);
+      if (mounted) _showMessage('Could not open $uri');
+    }
+  }
+
+  void _handleEditorTap() {
+    final selection = _controller.text.selection;
+    if (!selection.isValid || !selection.isCollapsed) return;
+    final link = markdownLinkAtOffset(
+      _controller.text.text,
+      selection.baseOffset,
+    );
+    if (link != null) {
+      unawaited(_handleEditLinkTap(link));
+    }
+  }
+
+  Future<void> _handleEditLinkTap(MarkdownTextLink link) async {
+    switch (link.target) {
+      case AnchorLink(:final anchor):
+        final headings = parseMarkdownHeadings(_controller.text.text);
+        final match = headings.where((h) => h.anchor == anchor).firstOrNull;
+        if (match == null) {
+          _showMessage('Heading not found: ${link.href}');
+          return;
+        }
+        _jumpToHeading(match);
+      case ExternalLink(:final uri):
+        await _launchExternalLink(uri);
+      case UnsupportedLink(:final href):
+        if (href.isNotEmpty) {
+          _showMessage('Cannot open link: $href');
+        }
+    }
+  }
+
   Future<void> _pinWidget() async {
     final String? message;
     try {
@@ -166,7 +209,7 @@ class _MarkdownEditorPageState extends State<MarkdownEditorPage> {
             _ when _preview => _MarkdownPreview(
               key: _previewKey,
               data: _controller.text.text,
-              links: widget.links,
+              onLaunchExternal: _launchExternalLink,
               onMessage: _showMessage,
             ),
             _ => Column(
@@ -175,6 +218,7 @@ class _MarkdownEditorPageState extends State<MarkdownEditorPage> {
                   child: _Editor(
                     controller: _controller.text,
                     focusNode: _editorFocusNode,
+                    onTap: _handleEditorTap,
                   ),
                 ),
                 FormattingRibbon(controller: _controller.text),
@@ -193,12 +237,12 @@ class _MarkdownPreview extends StatefulWidget {
   const _MarkdownPreview({
     super.key,
     required this.data,
-    required this.links,
+    required this.onLaunchExternal,
     required this.onMessage,
   });
 
   final String data;
-  final LinkLauncher links;
+  final Future<void> Function(Uri uri) onLaunchExternal;
   final ValueChanged<String> onMessage;
 
   @override
@@ -239,15 +283,7 @@ class _MarkdownPreviewState extends State<_MarkdownPreview> {
           widget.onMessage('Heading not found: $href');
         }
       case ExternalLink(:final uri):
-        try {
-          final launched = await widget.links.launch(uri);
-          if (!launched && mounted) {
-            widget.onMessage('Could not open $uri');
-          }
-        } on Exception catch (error, stackTrace) {
-          _log.warning('could not open $uri', error, stackTrace);
-          if (mounted) widget.onMessage('Could not open $uri');
-        }
+        await widget.onLaunchExternal(uri);
       case UnsupportedLink(:final href):
         if (href.isNotEmpty) {
           widget.onMessage('Cannot open link: $href');
@@ -291,10 +327,15 @@ class _HeadingAnchorBuilder extends MarkdownElementBuilder {
 }
 
 class _Editor extends StatelessWidget {
-  const _Editor({required this.controller, required this.focusNode});
+  const _Editor({
+    required this.controller,
+    required this.focusNode,
+    required this.onTap,
+  });
 
   final TextEditingController controller;
   final FocusNode focusNode;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -304,6 +345,7 @@ class _Editor extends StatelessWidget {
         key: const Key('markdown-editor'),
         controller: controller,
         focusNode: focusNode,
+        onTap: onTap,
         expands: true,
         maxLines: null,
         keyboardType: TextInputType.multiline,

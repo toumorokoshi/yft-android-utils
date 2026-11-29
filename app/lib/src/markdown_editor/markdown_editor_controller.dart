@@ -1,9 +1,10 @@
 import 'dart:async';
 
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:logging/logging.dart';
 
 import '../documents/document.dart';
+import 'markdown_links.dart';
 
 final _log = Logger('markdown_editor');
 
@@ -46,7 +47,7 @@ class MarkdownEditorController extends ChangeNotifier {
   final Duration saveDelay;
   final DocumentStore _store;
 
-  final text = TextEditingController();
+  final text = MarkdownTextEditingController();
 
   SaveStatus get status => _status;
   SaveStatus _status = SaveStatus.loading;
@@ -119,5 +120,88 @@ class MarkdownEditorController extends ChangeNotifier {
     _disposed = true;
     text.dispose();
     super.dispose();
+  }
+}
+
+/// A [TextEditingController] that styles markdown links during editing.
+class MarkdownTextEditingController extends TextEditingController {
+  MarkdownTextEditingController({super.text});
+
+  @override
+  TextSpan buildTextSpan({
+    required BuildContext context,
+    TextStyle? style,
+    required bool withComposing,
+  }) {
+    final source = text;
+    final links = findMarkdownLinks(source);
+    if (links.isEmpty) {
+      return super.buildTextSpan(
+        context: context,
+        style: style,
+        withComposing: withComposing,
+      );
+    }
+
+    final linkStyle = (style ?? const TextStyle()).copyWith(
+      color: Theme.of(context).colorScheme.primary,
+      decoration: TextDecoration.underline,
+    );
+    final composing = withComposing && value.isComposingRangeValid
+        ? value.composing
+        : TextRange.empty;
+
+    final children = <InlineSpan>[];
+    var cursor = 0;
+
+    for (final link in links) {
+      _appendSpanRange(children, source, cursor, link.start, style, composing);
+      _appendSpanRange(
+        children,
+        source,
+        link.start,
+        link.end,
+        linkStyle,
+        composing,
+      );
+      cursor = link.end;
+    }
+    _appendSpanRange(children, source, cursor, source.length, style, composing);
+
+    return TextSpan(style: style, children: children);
+  }
+}
+
+void _appendSpanRange(
+  List<InlineSpan> out,
+  String source,
+  int start,
+  int end,
+  TextStyle? baseStyle,
+  TextRange composing,
+) {
+  if (start >= end) return;
+  if (composing.isCollapsed ||
+      composing.end <= start ||
+      composing.start >= end) {
+    out.add(TextSpan(text: source.substring(start, end), style: baseStyle));
+    return;
+  }
+
+  final compStart = composing.start.clamp(start, end);
+  final compEnd = composing.end.clamp(start, end);
+  if (start < compStart) {
+    out.add(
+      TextSpan(text: source.substring(start, compStart), style: baseStyle),
+    );
+  }
+  final composingStyle = (baseStyle ?? const TextStyle()).copyWith(
+    decoration: TextDecoration.underline,
+  );
+  out.add(
+    TextSpan(text: source.substring(compStart, compEnd), style: composingStyle),
+  );
+  if (compEnd < end) {
+    out.add(TextSpan(text: source.substring(compEnd, end), style: baseStyle));
   }
 }

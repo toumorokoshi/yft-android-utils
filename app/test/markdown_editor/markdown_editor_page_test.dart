@@ -187,4 +187,89 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Cannot open link: other.md'), findsOneWidget);
   });
+
+  Future<void> tapEditorOffset(WidgetTester tester, int offset) async {
+    final editable = tester
+        .state<EditableTextState>(
+          find.descendant(
+            of: find.byKey(const Key('markdown-editor')),
+            matching: find.byType(EditableText),
+          ),
+        )
+        .renderEditable;
+    final localRect = editable.getLocalRectForCaret(
+      TextPosition(offset: offset),
+    );
+    await tester.tapAt(editable.localToGlobal(localRect.center));
+    await tester.pump();
+  }
+
+  testWidgets('opens external links when tapped in edit view', (tester) async {
+    const content = 'Check [Example](https://example.com/docs) here.';
+    store.files[notes.uri] = content;
+    await pumpEditor(tester);
+
+    // Confirm we are in edit view, not preview.
+    expect(find.byKey(const Key('markdown-editor')), findsOneWidget);
+    expect(find.byType(MarkdownBody), findsNothing);
+
+    await tapEditorOffset(tester, content.indexOf('Example'));
+
+    expect(links.launched, [Uri.parse('https://example.com/docs')]);
+    expect(find.byType(SnackBar), findsNothing);
+  });
+
+  testWidgets('opens bare URLs when tapped in edit view', (tester) async {
+    const content = 'Visit https://example.org/test today.';
+    store.files[notes.uri] = content;
+    await pumpEditor(tester);
+
+    await tapEditorOffset(tester, content.indexOf('example.org'));
+
+    expect(links.launched, [Uri.parse('https://example.org/test')]);
+  });
+
+  testWidgets('jumps to anchor headings when tapped in edit view', (
+    tester,
+  ) async {
+    const content =
+        '[Jump to End](#end-section)\n\nSome body text.\n\n## End Section\n\nReached!';
+    store.files[notes.uri] = content;
+    await pumpEditor(tester);
+
+    await tapEditorOffset(tester, content.indexOf('Jump to End'));
+
+    final field = tester.widget<TextField>(
+      find.byKey(const Key('markdown-editor')),
+    );
+    expect(
+      field.controller!.selection,
+      TextSelection.collapsed(offset: content.indexOf('## End Section')),
+    );
+  });
+
+  testWidgets('reports missing anchor heading when tapped in edit view', (
+    tester,
+  ) async {
+    const content = '[Missing](#nope)';
+    store.files[notes.uri] = content;
+    await pumpEditor(tester);
+
+    await tapEditorOffset(tester, content.indexOf('Missing'));
+
+    expect(find.text('Heading not found: #nope'), findsOneWidget);
+  });
+
+  testWidgets('does not trigger link when tapping after link end', (
+    tester,
+  ) async {
+    const content = '[Example](https://example.com)';
+    store.files[notes.uri] = content;
+    await pumpEditor(tester);
+
+    // Tapping empty space to the right of the line places cursor at length.
+    await tapEditorOffset(tester, content.length);
+
+    expect(links.launched, isEmpty);
+  });
 }

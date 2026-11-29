@@ -50,14 +50,17 @@
   - `markdown_editor_app.dart`: its `SubApp` and `openMarkdownEditor`.
   - `markdown_files_page.dart`: open, create or reopen a file.
   - `markdown_editor_controller.dart`: the editor state: loading, the
-    debounced autosave and the save status.
+    debounced autosave, the save status, and `MarkdownTextEditingController`
+    for styling markdown links in edit view.
   - `markdown_editor_page.dart`: the editor and preview, including anchor
-    scrolling and external link launching.
+    navigation and external link launching in both modes.
   - `markdown_formatting.dart`: pure `TextEditingValue` transformations for
     headings, lists, quotes, inline wrapping, and links.
   - `markdown_links.dart`: pure functions for classifying links
-    (`parseMarkdownLink`) and generating GitHub-style heading anchor slugs
-    (`slugifyHeading`, `HeadingAnchorRegistry`).
+    (`parseMarkdownLink`), locating clickable links in raw markdown
+    (`findMarkdownLinks`, `markdownLinkAtOffset`), and generating
+    GitHub-style heading anchor slugs (`slugifyHeading`,
+    `HeadingAnchorRegistry`).
   - `quick_open_button.dart`: the app bar button that runs quick open and
     opens the chosen file in the editor. The launcher, the files page and
     the editor show it.
