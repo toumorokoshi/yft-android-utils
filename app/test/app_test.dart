@@ -49,6 +49,25 @@ void main() {
     expect(find.byType(LauncherPage), findsOneWidget);
   });
 
+  testWidgets('a widget tap for the open document keeps its editor state', (
+    tester,
+  ) async {
+    final launches = FakeDocumentLaunches();
+    await tester.pumpWidget(App(services: fakeServices(launches: launches)));
+    await tester.pumpAndSettle();
+
+    launches.controller.add(notes);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Preview'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Edit'), findsOneWidget);
+
+    launches.controller.add(notes);
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Edit'), findsOneWidget);
+  });
+
   testWidgets('shows a snackbar when the initial launch document fails', (
     tester,
   ) async {

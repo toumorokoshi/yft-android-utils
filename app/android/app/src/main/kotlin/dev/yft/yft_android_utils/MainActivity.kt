@@ -20,7 +20,9 @@ class MainActivity : FlutterActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        setIntent(intent)
+        if (intent.action != Documents.ACTION_OPEN) {
+            setIntent(intent)
+        }
         documents?.onNewIntent(intent)
     }
 

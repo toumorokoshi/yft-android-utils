@@ -59,10 +59,13 @@ class _MarkdownEditorPageState extends State<MarkdownEditorPage> {
   final _previewKey = GlobalKey<_MarkdownPreviewState>();
   final _editorFocusNode = FocusNode();
   bool _preview = false;
+  String _lastText = '';
+  List<MarkdownHeading> _outline = const [];
 
   @override
   void initState() {
     super.initState();
+    _controller.text.addListener(_onTextChanged);
     unawaited(_controller.load());
     _lifecycle = AppLifecycleListener(
       onHide: () => unawaited(_controller.flush()),
@@ -71,10 +74,20 @@ class _MarkdownEditorPageState extends State<MarkdownEditorPage> {
 
   @override
   void dispose() {
+    _controller.text.removeListener(_onTextChanged);
     _lifecycle.dispose();
     _editorFocusNode.dispose();
     _controller.dispose();
     super.dispose();
+  }
+
+  void _onTextChanged() {
+    final nextText = _controller.text.text;
+    if (nextText == _lastText) return;
+    _lastText = nextText;
+    setState(() {
+      _outline = parseMarkdownHeadings(nextText);
+    });
   }
 
   void _jumpToHeading(MarkdownHeading heading) {
@@ -110,11 +123,11 @@ class _MarkdownEditorPageState extends State<MarkdownEditorPage> {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([_controller, _controller.text]),
+      listenable: _controller,
       builder: (context, _) {
         final status = _controller.status;
         final outline = _controller.isLoaded
-            ? parseMarkdownHeadings(_controller.text.text)
+            ? _outline
             : const <MarkdownHeading>[];
         return NavigationSidebarScaffold(
           services: widget.services,

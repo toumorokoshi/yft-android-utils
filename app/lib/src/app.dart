@@ -30,6 +30,7 @@ class App extends StatefulWidget {
 class _AppState extends State<App> {
   final _navigator = GlobalKey<NavigatorState>();
   final _scaffoldMessenger = GlobalKey<ScaffoldMessengerState>();
+  final _activeDocument = _ActiveDocumentObserver();
   late final _subApps = buildSubApps(widget.services);
   late final StreamSubscription<Document> _launches;
   late final StreamSubscription<String> _launchErrors;
@@ -67,6 +68,7 @@ class _AppState extends State<App> {
   }
 
   void _open(Document document) {
+    if (_activeDocument.current?.uri == document.uri) return;
     final navigator = _navigator.currentState;
     if (navigator == null) return;
     unawaited(
@@ -90,6 +92,7 @@ class _AppState extends State<App> {
   Widget build(BuildContext context) {
     return MaterialApp(
       navigatorKey: _navigator,
+      navigatorObservers: [_activeDocument],
       scaffoldMessengerKey: _scaffoldMessenger,
       title: appTitle,
       theme: ThemeData(colorSchemeSeed: Colors.indigo),
@@ -105,4 +108,29 @@ class _AppState extends State<App> {
       ),
     );
   }
+}
+
+class _ActiveDocumentObserver extends NavigatorObserver {
+  Document? current;
+
+  void _update(Route<dynamic>? route) {
+    final args = route?.settings.arguments;
+    current = args is Document ? args : null;
+  }
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      _update(route);
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      _update(previousRoute);
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) =>
+      _update(newRoute);
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      _update(previousRoute);
 }

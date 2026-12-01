@@ -1,5 +1,29 @@
 # Design Decision Log
 
+## 2026-12-01: Prevent stale widget intents and redundant editor refreshes
+
+Focusing on a markdown file could unexpectedly navigate back to a previously
+opened widget file or refresh the editor on Activity/engine recreation,
+re-opening the same file, or cursor-only changes.
+
+- **Consume `ACTION_OPEN` intents once (`MainActivity.kt`,
+  `DocumentsChannel.kt`).** `MainActivity.onNewIntent` no longer overwrites
+  `activity.intent` with `Documents.ACTION_OPEN`, `DocumentsChannel` replaces
+  consumed `ACTION_OPEN` intents with `Intent(Intent.ACTION_MAIN)`, and
+  `launchDocument` ignores intents carrying
+  `Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY` so returning from Android
+  Recents does not re-open an old widget shortcut.
+- **Skip replacing the already-open document (`App`, `QuickOpenButton`,
+  `NavigationSidebarScaffold`).** `openMarkdownEditor` attaches the `Document`
+  to `RouteSettings.arguments`, and an `NavigatorObserver` in `App` (plus
+  `currentDocument` checks in `QuickOpenButton` and
+  `NavigationSidebarScaffold._quickOpen`) avoids tearing down and recreating
+  `MarkdownEditorPage` when the target URI is already active.
+- **Scope `MarkdownEditorPage` rebuilds to text content changes.**
+  `_MarkdownEditorPageState` now listens to `_controller.text` only to update
+  the heading outline when the text string actually changes, rather than
+  rebuilding `NavigationSidebarScaffold` on every selection/focus change.
+
 ## 2026-11-27: Release 0.3.1
 
 Bumped the app version from `0.3.0+3` to `0.3.1+4` and tagged `v0.3.1` to

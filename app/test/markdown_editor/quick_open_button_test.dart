@@ -36,10 +36,16 @@ void main() {
     expect(find.byType(MarkdownEditorPage), findsOne);
     expect(recents.documents, [todo.document]);
 
+    await tester.tap(find.byTooltip('Preview'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Edit'), findsOneWidget);
+
     await tester.tap(find.byKey(const Key('quick-open')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('todo.md', findRichText: true));
     await tester.pumpAndSettle();
+    expect(find.byTooltip('Edit'), findsOneWidget);
+
     await tester.pageBack();
     await tester.pumpAndSettle();
 

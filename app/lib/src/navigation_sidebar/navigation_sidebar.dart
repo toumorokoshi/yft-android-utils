@@ -74,6 +74,7 @@ class _NavigationSidebarScaffoldState extends State<NavigationSidebarScaffold> {
       return;
     }
     _collapse();
+    if (document.uri == widget.currentDocument?.uri) return;
     unawaited(
       openMarkdownEditor(navigator, services, document, aboveLauncher: true),
     );

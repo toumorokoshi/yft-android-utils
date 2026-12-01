@@ -86,6 +86,9 @@ class DocumentsChannel(private val activity: Activity, messenger: BinaryMessenge
             "initialDocument" -> {
                 val intent = if (initialDocumentSent) null else activity.intent
                 initialDocumentSent = true
+                if (intent?.action == Documents.ACTION_OPEN) {
+                    activity.setIntent(Intent(Intent.ACTION_MAIN))
+                }
                 onIo(result) {
                     when (val launched = intent?.let { launchDocument(it) }) {
                         is LaunchResult.Found -> launched.document
@@ -149,6 +152,7 @@ class DocumentsChannel(private val activity: Activity, messenger: BinaryMessenge
      * persisted Quick Open root folder and updates the widget to the new URI.
      */
     private fun launchDocument(intent: Intent): LaunchResult? {
+        if ((intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return null
         val uri = intent.data
         if (intent.action != Documents.ACTION_OPEN || uri == null) return null
         val widgetId =

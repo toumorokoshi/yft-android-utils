@@ -42,14 +42,14 @@ Future<void> openMarkdownEditor(
         ),
   );
   final route = MaterialPageRoute<void>(
-    settings: const RouteSettings(name: '/markdown/edit'),
+    settings: RouteSettings(name: '/markdown/edit', arguments: document),
     builder: (_) => MarkdownEditorPage(
       document: document,
       store: services.documents,
       widgets: services.widgets,
       links: services.links,
       services: services,
-      actions: [QuickOpenButton(services: services)],
+      actions: [QuickOpenButton(services: services, currentDocument: document)],
     ),
   );
   return aboveLauncher
