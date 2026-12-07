@@ -11,6 +11,14 @@
     <string name="live_file_widget_toggle_mode">Toggle preview and raw text</string>
     <string name="live_file_widget_refresh">Refresh file</string>
     <string name="live_file_widget_open_app">Open in editor</string>
+    <string name="live_file_widget_quick_add">Quick add item</string>
+
+    <string name="live_file_quick_add_hint">New item…</string>
+    <string name="live_file_quick_add_as_checklist">Add as checklist item (- [ ])</string>
+    <string name="live_file_quick_add_submit">Add</string>
+
+    <string name="quick_checklist_widget_label">Quick checklist item</string>
+    <string name="quick_checklist_widget_description">Opens a quick dialog to append a checklist item to a markdown file</string>
 
     <string name="live_file_config_title">Configure live file widget</string>
     <string name="live_file_config_file_label">File</string>

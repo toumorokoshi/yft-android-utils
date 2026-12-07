@@ -89,9 +89,15 @@ A sub-app that edits one markdown file on the device, saving as you type.
 - The editor's **Add live editor widget to home screen** button asks the home
   screen to add a live file editor widget for the open file (Android 8.0 and
   later).
-- The widget header shows the file name and buttons to toggle between
-  **Markdown preview** and **Raw text**, refresh the file, or open the file in
-  the full Flutter editor.
+- The widget header shows the file name and buttons to quick-add an item
+  (`+`), toggle between **Markdown preview** and **Raw text**, refresh the
+  file, or open the file in the full Flutter editor.
+- Tapping `+` on the live file editor widget opens a lightweight floating
+  Quick-Add dialog with a single-line text field, a "Add as checklist item
+  (`- [ ]`)" checkbox (checked by default), and Cancel/Add actions (with IME
+  Done/Send support). Submitting appends the line to the file without loading
+  the full document in an editor and immediately refreshes any live file
+  editor widgets bound to that file.
 - In **Markdown preview** mode, checklist lines (`- [ ]` / `- [x]`) show a
   tappable checkbox that toggles the item directly in the file and updates the
   widget without opening an activity.
@@ -100,5 +106,15 @@ A sub-app that edits one markdown file on the device, saving as you type.
   plus flush on pause/done), font-size `-`/`+` controls, a Markdown
   preview/edit toggle (with tappable checkboxes), and a button to jump to the
   full Flutter editor.
-- Writes from either the Quick-Edit overlay or the Flutter markdown editor
-  immediately refresh any live file editor widget bound to that file.
+- Writes from the Quick-Add dialog, Quick-Edit overlay, or the Flutter
+  markdown editor immediately refresh any live file editor widget bound to
+  that file.
+
+## Quick checklist item widget
+
+- A 1×1 home screen widget, "Quick checklist item", binds a chosen file (via
+  the system file picker when placed, reconfigurable on Android 12 and later).
+- Tapping it opens the floating Quick-Add dialog directly for that file so
+  new checklist tasks (`- [ ] ...`) or plain list items can be appended in one
+  tap and immediately reflected in any live file editor widgets bound to the
+  same file.

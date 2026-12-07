@@ -96,6 +96,24 @@ object Documents {
             false
         }
 
+    /**
+     * Resolves a readable/writable URI for [uri], falling back to [relativePath] under [treeUri]
+     * if another app replaced the file and changed its document URI. Returns null if unresolvable.
+     */
+    fun resolveValidUri(
+        context: Context,
+        uri: Uri,
+        treeUri: Uri?,
+        relativePath: String?,
+    ): Uri? {
+        if (isPersisted(context, uri) && documentExists(context, uri)) {
+            return uri
+        }
+        if (treeUri == null || relativePath == null) return null
+        if (!isPersisted(context, treeUri)) return null
+        return findInTreeByPath(context, treeUri, relativePath)
+    }
+
     /** The `{uri, name}` map for a folder tree from [openTreeIntent]. */
     fun describeTree(context: Context, treeUri: Uri): Map<String, String> {
         val root =

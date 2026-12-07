@@ -139,23 +139,18 @@ object LiveFileWidgets {
      * if another app replaced the file and changed its document URI.
      */
     fun resolveTarget(context: Context, target: Target): Target? {
-        if (Documents.isPersisted(context, target.uri) &&
-            Documents.documentExists(context, target.uri)
-        ) {
-            return target
-        }
-        val treeUri = target.treeUri ?: return null
-        val path = target.path ?: return null
-        if (!Documents.isPersisted(context, treeUri)) return null
-        val resolved = Documents.findInTreeByPath(context, treeUri, path) ?: return null
+        val resolved =
+            Documents.resolveValidUri(context, target.uri, target.treeUri, target.path)
+                ?: return null
+        if (resolved == target.uri) return target
         val name = Documents.displayName(context, resolved)
         save(
             context = context,
             widgetId = target.widgetId,
             uri = resolved,
             name = name,
-            treeUri = treeUri,
-            path = path,
+            treeUri = target.treeUri,
+            path = target.path,
             fontSizeSp = target.fontSizeSp,
             viewMode = target.viewMode,
         )
@@ -298,6 +293,23 @@ object LiveFileWidgets {
                 rowTemplateFlags,
             )
 
+        val quickAddIntent =
+            Intent(context, LiveFileWidgetQuickAddActivity::class.java).apply {
+                putExtra(EXTRA_WIDGET_ID, widgetId)
+                putExtra(
+                    LiveFileWidgetQuickAddActivity.EXTRA_WIDGET_KIND,
+                    LiveFileWidgetQuickAddActivity.KIND_LIVE,
+                )
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            }
+        val quickAddPendingIntent =
+            PendingIntent.getActivity(
+                context,
+                widgetId * 10 + 6,
+                quickAddIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+
         val views =
             RemoteViews(context.packageName, R.layout.live_file_widget).apply {
                 setTextViewText(R.id.live_file_widget_title, title)
@@ -310,6 +322,7 @@ object LiveFileWidgets {
                     },
                 )
                 setOnClickPendingIntent(R.id.live_file_widget_title, editPendingIntent)
+                setOnClickPendingIntent(R.id.live_file_widget_add_btn, quickAddPendingIntent)
                 setOnClickPendingIntent(R.id.live_file_widget_mode_btn, modePendingIntent)
                 setOnClickPendingIntent(R.id.live_file_widget_refresh_btn, refreshPendingIntent)
                 setOnClickPendingIntent(R.id.live_file_widget_open_btn, openAppPendingIntent)

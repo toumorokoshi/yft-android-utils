@@ -98,20 +98,29 @@ In `app/android/app/src/main/kotlin/dev/yft/yft_android_utils/`:
   under a persisted root folder, its tree URI and relative path) in
   shared preferences.
 - `LiveFileContent.kt`: pure markdown/checklist/line-splitting helpers for
-  the live file editor widget (checklist parsing and toggling, inline
-  markdown `Spannable` formatting, font-size clamping, and view mode).
+  the live file editor widget (checklist parsing and toggling, `appendLine`
+  for quick-add, inline markdown `Spannable` formatting, font-size clamping,
+  and view mode).
 - `LiveFileWidget.kt`: the resizable live file editor widget.
-  `LiveFileWidgetProvider` draws the header and handles refresh, mode
-  toggle, and row click broadcasts (inline checklist toggling or
-  launching the quick-edit overlay); `LiveFileWidgetService` supplies
-  scrollable lines to the `ListView`; `LiveFileWidgetConfigureActivity`
-  configures the file, font size, and default view mode; and
-  `LiveFileWidgets` manages per-widget preferences, pinning, and
-  `updateForUri` sync.
+  `LiveFileWidgetProvider` draws the header (including the `+` quick-add
+  button) and handles refresh, mode toggle, and row click broadcasts (inline
+  checklist toggling or launching the quick-edit overlay);
+  `LiveFileWidgetService` supplies scrollable lines to the `ListView`;
+  `LiveFileWidgetConfigureActivity` configures the file, font size, and
+  default view mode; and `LiveFileWidgets` manages per-widget preferences,
+  pinning, and `updateForUri` sync.
 - `LiveFileWidgetEditActivity.kt`: a lightweight dialog-style native
   overlay Activity for quick live editing from the home screen, with
   debounced autosave, font-size `-`/`+` controls, and a markdown
   preview/edit toggle.
+- `LiveFileWidgetQuickAddActivity.kt`: a lightweight dialog-style native
+  overlay Activity for appending a single checklist task (`- [ ] ...`) or
+  plain line to a bound file and refreshing any live file editor widgets
+  for that URI.
+- `QuickChecklistWidget.kt`: the 1x1 "Quick checklist item" home screen
+  widget (`QuickChecklistWidgetProvider`,
+  `QuickChecklistWidgetConfigureActivity`, `QuickChecklistWidgets`) that
+  binds a file and opens `LiveFileWidgetQuickAddActivity` on tap.
 
 The widget's layout, drawables, strings and provider info are in
 `app/android/app/src/main/res/`.
