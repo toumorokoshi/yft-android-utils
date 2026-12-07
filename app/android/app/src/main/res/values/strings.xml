@@ -3,4 +3,32 @@
     <string name="markdown_widget_label">Markdown file</string>
     <string name="markdown_widget_description">Opens a markdown file for editing</string>
     <string name="markdown_widget_unset">No file</string>
+
+    <string name="live_file_widget_label">Live file editor</string>
+    <string name="live_file_widget_description">Displays and live-edits a file from the home screen</string>
+    <string name="live_file_widget_empty">Empty file — tap to edit</string>
+    <string name="live_file_widget_error">Cannot read file — tap to reconfigure</string>
+    <string name="live_file_widget_toggle_mode">Toggle preview and raw text</string>
+    <string name="live_file_widget_refresh">Refresh file</string>
+    <string name="live_file_widget_open_app">Open in editor</string>
+
+    <string name="live_file_config_title">Configure live file widget</string>
+    <string name="live_file_config_file_label">File</string>
+    <string name="live_file_config_pick_file">Choose file…</string>
+    <string name="live_file_config_change_file">Change</string>
+    <string name="live_file_config_font_size">Font size: %1$d sp</string>
+    <string name="live_file_config_preview_sample">Sample line — - [ ] checklist item</string>
+    <string name="live_file_config_mode_label">Default view</string>
+    <string name="live_file_config_mode_preview">Markdown preview</string>
+    <string name="live_file_config_mode_raw">Raw text</string>
+    <string name="live_file_config_save">Save</string>
+    <string name="live_file_config_cancel">Cancel</string>
+
+    <string name="live_file_edit_loading">Loading…</string>
+    <string name="live_file_edit_editing">Editing</string>
+    <string name="live_file_edit_saving">Saving…</string>
+    <string name="live_file_edit_saved">Saved</string>
+    <string name="live_file_edit_save_failed">Save failed</string>
+    <string name="live_file_edit_load_failed">Could not load file</string>
+    <string name="live_file_edit_done">Done</string>
 </resources>

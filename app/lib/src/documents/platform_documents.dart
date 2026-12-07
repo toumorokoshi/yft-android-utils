@@ -84,6 +84,11 @@ class PlatformDocuments
       await _channel.invokeMethod<bool>('pinWidget', document.toMap()) ?? false;
 
   @override
+  Future<bool> pinLive(Document document) async =>
+      await _channel.invokeMethod<bool>('pinLiveWidget', document.toMap()) ??
+      false;
+
+  @override
   Future<Document?> initial() async =>
       _toDocument(await _channel.invokeMethod<Object?>('initialDocument'));
 

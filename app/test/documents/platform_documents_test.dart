@@ -20,7 +20,7 @@ void main() {
       return switch (call.method) {
         'pick' || 'create' || 'initialDocument' => notes.toMap(),
         'read' => '# notes',
-        'pinWidget' => true,
+        'pinWidget' || 'pinLiveWidget' => true,
         _ => null,
       };
     });
@@ -46,6 +46,12 @@ void main() {
   test('pin sends the document', () async {
     expect(await documents.pin(notes), isTrue);
     expect(calls.single.method, 'pinWidget');
+    expect(calls.single.arguments, notes.toMap());
+  });
+
+  test('pinLive sends the document', () async {
+    expect(await documents.pinLive(notes), isTrue);
+    expect(calls.single.method, 'pinLiveWidget');
     expect(calls.single.arguments, notes.toMap());
   });
 

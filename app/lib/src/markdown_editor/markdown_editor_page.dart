@@ -101,12 +101,15 @@ class _MarkdownEditorPageState extends State<MarkdownEditorPage> {
     _editorFocusNode.requestFocus();
   }
 
-  Future<void> _pinWidget() async {
+  Future<void> _pinWidget() => _pin(() => widget.widgets.pin(widget.document));
+
+  Future<void> _pinLiveWidget() =>
+      _pin(() => widget.widgets.pinLive(widget.document));
+
+  Future<void> _pin(Future<bool> Function() request) async {
     final String? message;
     try {
-      message = await widget.widgets.pin(widget.document)
-          ? null
-          : pinUnsupportedMessage;
+      message = await request() ? null : pinUnsupportedMessage;
     } on PlatformException catch (error, stackTrace) {
       _log.warning('could not pin a widget', error, stackTrace);
       if (!mounted) return;
@@ -157,6 +160,11 @@ class _MarkdownEditorPageState extends State<MarkdownEditorPage> {
               tooltip: 'Add widget to home screen',
               icon: const Icon(Icons.add_to_home_screen),
               onPressed: _pinWidget,
+            ),
+            IconButton(
+              tooltip: 'Add live editor widget to home screen',
+              icon: const Icon(Icons.edit_note),
+              onPressed: _pinLiveWidget,
             ),
           ],
           body: switch (status) {

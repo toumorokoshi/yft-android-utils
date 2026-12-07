@@ -81,10 +81,17 @@ class FakeRecentDocuments implements RecentDocuments {
 class FakeDocumentWidgets implements DocumentWidgets {
   bool supported = true;
   final pinned = <Document>[];
+  final pinnedLive = <Document>[];
 
   @override
   Future<bool> pin(Document document) async {
     if (supported) pinned.add(document);
+    return supported;
+  }
+
+  @override
+  Future<bool> pinLive(Document document) async {
+    if (supported) pinnedLive.add(document);
     return supported;
   }
 }

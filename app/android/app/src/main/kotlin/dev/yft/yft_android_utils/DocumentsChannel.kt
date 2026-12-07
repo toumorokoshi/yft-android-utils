@@ -62,7 +62,9 @@ class DocumentsChannel(private val activity: Activity, messenger: BinaryMessenge
             "read" -> onIo(result) { Documents.read(context, uriArgument(call)) }
             "write" ->
                 onIo(result) {
-                    Documents.write(context, uriArgument(call), call.argument<String>("text") ?: "")
+                    val uri = uriArgument(call)
+                    Documents.write(context, uri, call.argument<String>("text") ?: "")
+                    LiveFileWidgets.updateForUri(context, uri)
                     null
                 }
             "pinWidget" -> {
@@ -73,6 +75,24 @@ class DocumentsChannel(private val activity: Activity, messenger: BinaryMessenge
                     main.post {
                         result.success(
                             MarkdownWidgets.requestPin(
+                                context,
+                                uri,
+                                name,
+                                location?.first,
+                                location?.second,
+                            )
+                        )
+                    }
+                }
+            }
+            "pinLiveWidget" -> {
+                val uri = uriArgument(call)
+                val name = call.argument<String>("name") ?: ""
+                listing.execute {
+                    val location = Documents.resolveTreePath(context, uri, MAX_LISTED_FILES)
+                    main.post {
+                        result.success(
+                            LiveFileWidgets.requestPin(
                                 context,
                                 uri,
                                 name,

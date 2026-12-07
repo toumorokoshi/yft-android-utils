@@ -76,3 +76,29 @@ A sub-app that edits one markdown file on the device, saving as you type.
 - The app only opens files it holds a persisted permission for, either
   for the file or for the root folder it was found in, so other apps
   cannot use the widget's intent to make it write to their files.
+
+## Live file editor widget
+
+- A resizable home screen widget (default 3×2), "Live file editor", displays
+  the contents of a chosen file in a scrollable list and supports quick live
+  editing directly from the home screen.
+- Placing the widget opens the system file picker (if not already bound) and a
+  configuration dialog to choose the file, font size (8–22 sp, default 11 sp),
+  and default display mode (Markdown preview or Raw text). On Android 12 and
+  later the widget can be reconfigured.
+- The editor's **Add live editor widget to home screen** button asks the home
+  screen to add a live file editor widget for the open file (Android 8.0 and
+  later).
+- The widget header shows the file name and buttons to toggle between
+  **Markdown preview** and **Raw text**, refresh the file, or open the file in
+  the full Flutter editor.
+- In **Markdown preview** mode, checklist lines (`- [ ]` / `- [x]`) show a
+  tappable checkbox that toggles the item directly in the file and updates the
+  widget without opening an activity.
+- Tapping the widget title or any text line opens a lightweight floating
+  Quick-Edit overlay with a monospace text field, debounced autosave (750 ms,
+  plus flush on pause/done), font-size `-`/`+` controls, a Markdown
+  preview/edit toggle (with tappable checkboxes), and a button to jump to the
+  full Flutter editor.
+- Writes from either the Quick-Edit overlay or the Flutter markdown editor
+  immediately refresh any live file editor widget bound to that file.

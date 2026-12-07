@@ -97,6 +97,21 @@ In `app/android/app/src/main/kotlin/dev/yft/yft_android_utils/`:
   placed, and `MarkdownWidgets` stores each widget's file (and, when
   under a persisted root folder, its tree URI and relative path) in
   shared preferences.
+- `LiveFileContent.kt`: pure markdown/checklist/line-splitting helpers for
+  the live file editor widget (checklist parsing and toggling, inline
+  markdown `Spannable` formatting, font-size clamping, and view mode).
+- `LiveFileWidget.kt`: the resizable live file editor widget.
+  `LiveFileWidgetProvider` draws the header and handles refresh, mode
+  toggle, and row click broadcasts (inline checklist toggling or
+  launching the quick-edit overlay); `LiveFileWidgetService` supplies
+  scrollable lines to the `ListView`; `LiveFileWidgetConfigureActivity`
+  configures the file, font size, and default view mode; and
+  `LiveFileWidgets` manages per-widget preferences, pinning, and
+  `updateForUri` sync.
+- `LiveFileWidgetEditActivity.kt`: a lightweight dialog-style native
+  overlay Activity for quick live editing from the home screen, with
+  debounced autosave, font-size `-`/`+` controls, and a markdown
+  preview/edit toggle.
 
 The widget's layout, drawables, strings and provider info are in
 `app/android/app/src/main/res/`.

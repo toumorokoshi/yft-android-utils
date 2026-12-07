@@ -10,6 +10,31 @@ and redundant editor refreshes added since `v0.3.1`.
   `v0.3.1` had build number `4`, and `.github/workflows/release.yml`
   requires a strictly higher `versionCode` on each tagged release.
 
+## 2026-12-07: Resizable live file editor home screen widget
+
+Added a resizable home screen widget (`LiveFileWidgetProvider`, default 3×2)
+that displays a file's contents, toggles markdown checklists inline, supports
+configurable font size and Markdown preview/raw-text modes, and opens an
+instant floating Quick-Edit overlay.
+
+- **Native Quick-Edit overlay (`LiveFileWidgetEditActivity`) instead of
+  in-widget `EditText`.** Android `RemoteViews` cannot host `EditText` or
+  accept soft-keyboard input directly inside the launcher. A lightweight
+  dialog-style native `Activity` avoids Flutter engine cold-start latency,
+  loads/saves via `Documents`, and syncs back to the widget on every save.
+- **`ListView` + `RemoteViewsService` (`LiveFileWidgetService`) for widget
+  contents.** Using a `RemoteViewsFactory` lets users scroll through files on
+  the home screen, configures per-row font size (`8–22 sp`), and avoids
+  Binder transaction size limits.
+- **Inline checklist toggling via `PendingIntent` template + `goAsync()`.**
+  Checklist rows (`- [ ]` / `- [x]`) use a tappable `ImageView` with a
+  `fillInIntent` rather than API 31+ `CompoundButton`, so one-tap toggling
+  works across all supported Android versions without opening an activity.
+- **Two-way sync on `DocumentsChannel` `"write"` and `pinLiveWidget`.**
+  Writes from the Flutter markdown editor call `LiveFileWidgets.updateForUri`
+  so home screen widgets stay current, and a dedicated toolbar button pins
+  the live editor widget alongside the existing 1×1 shortcut widget.
+
 ## 2026-12-01: Prevent stale widget intents and redundant editor refreshes
 
 Focusing on a markdown file could unexpectedly navigate back to a previously

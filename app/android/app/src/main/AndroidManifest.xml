@@ -49,6 +49,40 @@
         <receiver
             android:name=".MarkdownWidgetPinnedReceiver"
             android:exported="false"/>
+        <!-- The resizable live file editor widget (LiveFileWidget.kt). -->
+        <activity
+            android:name=".LiveFileWidgetConfigureActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.DeviceDefault.Dialog.NoActionBar">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE"/>
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".LiveFileWidgetEditActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.DeviceDefault.Dialog.NoActionBar"
+            android:windowSoftInputMode="stateVisible|adjustResize"/>
+        <receiver
+            android:name=".LiveFileWidgetProvider"
+            android:exported="false"
+            android:label="@string/live_file_widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/live_file_widget_info"/>
+        </receiver>
+        <service
+            android:name=".LiveFileWidgetService"
+            android:permission="android.permission.BIND_REMOTEVIEWS"
+            android:exported="false"/>
+        <receiver
+            android:name=".LiveFileWidgetPinnedReceiver"
+            android:exported="false"/>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

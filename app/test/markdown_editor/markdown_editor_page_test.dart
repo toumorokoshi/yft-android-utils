@@ -110,6 +110,16 @@ void main() {
     expect(find.byType(SnackBar), findsNothing);
   });
 
+  testWidgets('adds a live editor widget for the file', (tester) async {
+    await pumpEditor(tester);
+
+    await tester.tap(find.byTooltip('Add live editor widget to home screen'));
+    await tester.pump();
+
+    expect(widgets.pinnedLive, [notes]);
+    expect(find.byType(SnackBar), findsNothing);
+  });
+
   testWidgets('explains when the home screen cannot add widgets', (
     tester,
   ) async {
