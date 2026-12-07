@@ -10,6 +10,25 @@ and redundant editor refreshes added since `v0.3.1`.
   `v0.3.1` had build number `4`, and `.github/workflows/release.yml`
   requires a strictly higher `versionCode` on each tagged release.
 
+## 2026-12-07: ContentObserver auto-refresh for live file editor widget
+
+Added a `ContentObserver` in `LiveFileRemoteViewsFactory` (`LiveFileWidget.kt`)
+so external edits to a widget's bound file automatically refresh the widget list
+without tapping Refresh.
+
+- **Scoped to `LiveFileRemoteViewsFactory` (`LiveFileWidget.kt`).** The
+  observer is registered on the resolved document `Uri` when `onDataSetChanged`
+  resolves a target, re-registered if the resolved `Uri` changes, and
+  unregistered in `onDestroy()` (with `SecurityException` /
+  `IllegalArgumentException` caught for revoked or unsupported SAF URIs).
+  `LiveFileWidgetEditActivity` intentionally does not auto-reload via
+  `ContentObserver` to avoid clobbering active user input.
+- **Debounced refresh + self-write cooldown (`Documents.kt`).** Observer
+  callbacks debounce for 400 ms on `Handler(Looper.getMainLooper())` before
+  calling `AppWidgetManager.notifyAppWidgetViewDataChanged`, and `Documents.write`
+  / `LiveFileWidgets.updateForUri` record per-URI timestamps so self-triggered
+  notifications within a 1,200 ms cooldown are ignored.
+
 ## 2026-12-07: Resizable live file editor home screen widget
 
 Added a resizable home screen widget (`LiveFileWidgetProvider`, default 3×2)

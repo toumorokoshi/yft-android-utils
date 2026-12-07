@@ -129,7 +129,7 @@ with fzf-style fuzzy matching, reached from the app bars.
   inline markdown formatting, line splitting) is pure Kotlin, but
   `app/android/app/build.gradle.kts` does not yet configure JUnit tests.
 - **Potential future enhancements:** quick-append `+` button on the widget
-  header for adding a line/task without loading the whole document,
-  configurable widget background opacity/theme, and a `ContentObserver` on
-  the document URI to auto-refresh when an external sync app modifies the
-  file.
+  header for adding a line/task without loading the whole document and
+  configurable widget background opacity/theme. Also note that SAF document
+  providers that do not emit `ContentResolver.notifyChange` on background syncs
+  still require tapping Refresh.

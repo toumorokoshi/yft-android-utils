@@ -8,10 +8,13 @@ import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.database.ContentObserver
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.TypefaceSpan
@@ -324,6 +327,7 @@ object LiveFileWidgets {
 
     /** Refreshes all live file widgets bound to [uri]. */
     fun updateForUri(context: Context, uri: Uri) {
+        Documents.recordWrite(uri)
         val manager = AppWidgetManager.getInstance(context)
         val targetUri = uri.toString()
         for (widgetId in allWidgetIds(context)) {
@@ -432,11 +436,19 @@ private class LiveFileRemoteViewsFactory(
     private var viewMode: LiveFileViewMode = LiveFileViewMode.PREVIEW
     private var loadError: String? = null
 
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val observerLock = Any()
+    private var observedUri: Uri? = null
+    private var contentObserver: ContentObserver? = null
+    private var pendingRefreshRunnable: Runnable? = null
+    private var destroyed = false
+
     override fun onCreate() {}
 
     override fun onDataSetChanged() {
         val target = LiveFileWidgets.find(context, widgetId)
         if (target == null) {
+            unregisterObserver()
             lines = emptyList()
             loadError = context.getString(R.string.live_file_widget_error)
             return
@@ -446,22 +458,96 @@ private class LiveFileRemoteViewsFactory(
         try {
             val resolved = LiveFileWidgets.resolveTarget(context, target)
             if (resolved == null) {
+                unregisterObserver()
                 lines = emptyList()
                 loadError = context.getString(R.string.live_file_widget_error)
                 return
             }
+            ensureObserver(resolved.uri)
             val text = Documents.read(context, resolved.uri)
             lines = LiveFileContent.splitLines(text)
             loadError = null
         } catch (error: Exception) {
-            Log.w("LiveFileWidget", "failed to read widget $widgetId", error)
+            Log.w(TAG, "failed to read widget $widgetId", error)
             lines = emptyList()
             loadError = context.getString(R.string.live_file_widget_error)
         }
     }
 
     override fun onDestroy() {
+        synchronized(observerLock) {
+            destroyed = true
+            unregisterObserverLocked()
+        }
         lines = emptyList()
+    }
+
+    private fun ensureObserver(uri: Uri) {
+        synchronized(observerLock) {
+            if (destroyed) return
+            if (observedUri == uri && contentObserver != null) return
+            unregisterObserverLocked()
+            val observer =
+                object : ContentObserver(mainHandler) {
+                    override fun onChange(selfChange: Boolean) {
+                        onDocumentChanged(selfChange, uri)
+                    }
+                }
+            try {
+                context.contentResolver.registerContentObserver(uri, false, observer)
+                observedUri = uri
+                contentObserver = observer
+            } catch (error: SecurityException) {
+                Log.w(TAG, "cannot observe $uri", error)
+            } catch (error: IllegalArgumentException) {
+                Log.w(TAG, "cannot observe $uri", error)
+            }
+        }
+    }
+
+    private fun unregisterObserver() {
+        synchronized(observerLock) {
+            unregisterObserverLocked()
+        }
+    }
+
+    private fun unregisterObserverLocked() {
+        pendingRefreshRunnable?.let { mainHandler.removeCallbacks(it) }
+        pendingRefreshRunnable = null
+        val observer = contentObserver
+        contentObserver = null
+        observedUri = null
+        if (observer != null) {
+            try {
+                context.contentResolver.unregisterContentObserver(observer)
+            } catch (error: SecurityException) {
+                Log.w(TAG, "failed to unregister observer for widget $widgetId", error)
+            } catch (error: IllegalArgumentException) {
+                Log.w(TAG, "failed to unregister observer for widget $widgetId", error)
+            }
+        }
+    }
+
+    private fun onDocumentChanged(selfChange: Boolean, uri: Uri) {
+        if (selfChange || Documents.isRecentWrite(uri, SELF_WRITE_COOLDOWN_MS)) return
+        synchronized(observerLock) {
+            if (destroyed || observedUri != uri) return
+            pendingRefreshRunnable?.let { mainHandler.removeCallbacks(it) }
+            val runnable = Runnable {
+                synchronized(observerLock) {
+                    if (destroyed || observedUri != uri) return@Runnable
+                    pendingRefreshRunnable = null
+                }
+                try {
+                    AppWidgetManager.getInstance(context)
+                        .notifyAppWidgetViewDataChanged(widgetId, R.id.live_file_widget_list)
+                } catch (error: Exception) {
+                    Log.w(TAG, "failed to notify widget $widgetId of external change", error)
+                }
+            }
+            pendingRefreshRunnable = runnable
+            mainHandler.postDelayed(runnable, OBSERVER_DEBOUNCE_MS)
+        }
     }
 
     override fun getCount(): Int = if (loadError != null) 1 else lines.size
@@ -544,6 +630,12 @@ private class LiveFileRemoteViewsFactory(
     override fun getItemId(position: Int): Long = position.toLong()
 
     override fun hasStableIds(): Boolean = false
+
+    private companion object {
+        const val TAG = "LiveFileWidget"
+        const val OBSERVER_DEBOUNCE_MS = 400L
+        const val SELF_WRITE_COOLDOWN_MS = 1_200L
+    }
 }
 
 /** Binds the file to a live file widget pinned from the editor's toolbar. */

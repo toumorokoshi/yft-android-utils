@@ -102,3 +102,7 @@ A sub-app that edits one markdown file on the device, saving as you type.
   full Flutter editor.
 - Writes from either the Quick-Edit overlay or the Flutter markdown editor
   immediately refresh any live file editor widget bound to that file.
+- While the widget's list factory is active, it registers a `ContentObserver` on
+  the resolved document URI so external edits (e.g., from sync apps or other
+  editors) automatically refresh the widget after a short debounce, skipping
+  notifications triggered by the app's own writes.

@@ -5,9 +5,11 @@ import android.content.Intent
 import android.database.ContentObserver
 import android.database.Cursor
 import android.net.Uri
+import android.os.SystemClock
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
@@ -275,9 +277,28 @@ object Documents {
         context.contentResolver.openInputStream(uri)?.use { it.bufferedReader().readText() }
             ?: throw IOException("cannot read $uri")
 
+    private val lastWriteElapsedMs = ConcurrentHashMap<String, Long>()
+
+    /** Records an in-app write or widget refresh for [uri] so observers can skip self-echoes. */
+    fun recordWrite(uri: Uri) {
+        lastWriteElapsedMs[uri.toString()] = SystemClock.elapsedRealtime()
+    }
+
+    /** Returns true if [uri] was written by this app within [cooldownMs]. */
+    fun isRecentWrite(uri: Uri, cooldownMs: Long): Boolean =
+        isWithinWriteCooldown(lastWriteElapsedMs[uri.toString()], SystemClock.elapsedRealtime(), cooldownMs)
+
     /** Replaces the file's contents; "wt" truncates, so shorter text leaves no tail behind. */
     fun write(context: Context, uri: Uri, text: String) {
-        context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray()) }
-            ?: throw IOException("cannot write $uri")
+        recordWrite(uri)
+        try {
+            context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray()) }
+                ?: throw IOException("cannot write $uri")
+        } finally {
+            recordWrite(uri)
+        }
     }
 }
+
+internal fun isWithinWriteCooldown(lastWriteMs: Long?, nowMs: Long, cooldownMs: Long): Boolean =
+    lastWriteMs != null && nowMs - lastWriteMs in 0 until cooldownMs

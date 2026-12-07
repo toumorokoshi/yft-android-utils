@@ -104,7 +104,9 @@ In `app/android/app/src/main/kotlin/dev/yft/yft_android_utils/`:
   `LiveFileWidgetProvider` draws the header and handles refresh, mode
   toggle, and row click broadcasts (inline checklist toggling or
   launching the quick-edit overlay); `LiveFileWidgetService` supplies
-  scrollable lines to the `ListView`; `LiveFileWidgetConfigureActivity`
+  scrollable lines to the `ListView` and registers a debounced
+  `ContentObserver` on the resolved document URI to auto-refresh on external
+  edits (skipping self-triggered writes); `LiveFileWidgetConfigureActivity`
   configures the file, font size, and default view mode; and
   `LiveFileWidgets` manages per-widget preferences, pinning, and
   `updateForUri` sync.
