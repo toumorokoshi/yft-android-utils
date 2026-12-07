@@ -29,6 +29,28 @@ without tapping Refresh.
   / `LiveFileWidgets.updateForUri` record per-URI timestamps so self-triggered
   notifications within a 1,200 ms cooldown are ignored.
 
+## 2026-12-07: Quick-add dialog and 1x1 quick checklist item widget
+
+Added a quick-add flow for appending checklist tasks (`- [ ] ...`) or plain
+lines to a bound markdown file without opening a full editor, wired to both a
+`+` header button on `LiveFileWidget` and a standalone 1×1 home screen widget
+("Quick checklist item").
+
+- **Pure `LiveFileContent.appendLine` helper.** Appends `- [ ] <trimmed>` (or
+  `<trimmed>` when unchecked) while preserving empty files, trailing newlines,
+  and `\r\n` vs `\n` line endings, and ignoring blank input.
+- **Shared `LiveFileWidgetQuickAddActivity` floating dialog.** Uses
+  `Theme.DeviceDefault.Dialog.NoActionBar` with `excludeFromRecents="true"` and
+  `stateVisible|adjustResize`, focuses the single-line `EditText` immediately,
+  defaults the checklist checkbox to checked, submits on IME Done/Send or the
+  Add button, reads/appends/writes via `Documents` on
+  `LiveFileWidgets.ioExecutor`, and calls `LiveFileWidgets.updateForUri` so
+  all live file widgets for that file refresh immediately.
+- **Standalone 1×1 `QuickChecklistWidgetProvider` + `+` header button.** Both
+  entry points launch `LiveFileWidgetQuickAddActivity` with the widget ID and
+  kind (`live` vs `quick`), and both widget stores share
+  `Documents.resolveValidUri` for SAF root-folder fallback resolution.
+
 ## 2026-12-07: Resizable live file editor home screen widget
 
 Added a resizable home screen widget (`LiveFileWidgetProvider`, default 3×2)

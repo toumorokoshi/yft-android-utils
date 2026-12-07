@@ -83,6 +83,24 @@ object LiveFileContent {
         }
     }
 
+    /**
+     * Appends [newItem] (trimmed) to [existingText], prefixed with `- [ ] ` when [asChecklist] is
+     * true. Preserves trailing newlines and line ending style (`\r\n` vs `\n`), and returns
+     * [existingText] unchanged if [newItem] is blank.
+     */
+    fun appendLine(existingText: String, newItem: String, asChecklist: Boolean): String {
+        val trimmed = newItem.trim()
+        if (trimmed.isEmpty()) return existingText
+        val line = if (asChecklist) "- [ ] $trimmed" else trimmed
+        if (existingText.isEmpty()) return line
+        val lineEnding = if (existingText.contains("\r\n")) "\r\n" else "\n"
+        return when {
+            existingText.endsWith("\r\n") -> "$existingText$line\r\n"
+            existingText.endsWith("\n") -> "$existingText$line\n"
+            else -> "$existingText$lineEnding$line"
+        }
+    }
+
     /** Splits [text] into display lines, capped at [maxLines]. */
     fun splitLines(text: String, maxLines: Int = MAX_WIDGET_LINES): List<String> {
         if (text.isEmpty()) return emptyList()

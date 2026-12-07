@@ -65,6 +65,12 @@
             android:excludeFromRecents="true"
             android:theme="@android:style/Theme.DeviceDefault.Dialog.NoActionBar"
             android:windowSoftInputMode="stateVisible|adjustResize"/>
+        <activity
+            android:name=".LiveFileWidgetQuickAddActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.DeviceDefault.Dialog.NoActionBar"
+            android:windowSoftInputMode="stateVisible|adjustResize"/>
         <receiver
             android:name=".LiveFileWidgetProvider"
             android:exported="false"
@@ -83,6 +89,27 @@
         <receiver
             android:name=".LiveFileWidgetPinnedReceiver"
             android:exported="false"/>
+        <!-- The 1x1 quick checklist item widget (QuickChecklistWidget.kt). -->
+        <activity
+            android:name=".QuickChecklistWidgetConfigureActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE"/>
+            </intent-filter>
+        </activity>
+        <receiver
+            android:name=".QuickChecklistWidgetProvider"
+            android:exported="false"
+            android:label="@string/quick_checklist_widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/quick_checklist_widget_info"/>
+        </receiver>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

@@ -117,19 +117,18 @@ with fzf-style fuzzy matching, reached from the app bars.
 ## Live file editor widget
 
 - **Not yet tested on a device or compiled locally.** The new Kotlin code
-  (`LiveFileContent.kt`, `LiveFileWidget.kt`, `LiveFileWidgetEditActivity.kt`)
-  and Android XML resources have not been run on an Android device/emulator
-  or compiled locally (no Android SDK in the local environment); CI builds
-  the APK.
+  (`LiveFileContent.kt`, `LiveFileWidget.kt`, `LiveFileWidgetEditActivity.kt`,
+  `LiveFileWidgetQuickAddActivity.kt`, `QuickChecklistWidget.kt`) and Android
+  XML resources have not been run on an Android device/emulator or compiled
+  locally (no Android SDK in the local environment); CI builds the APK.
 - **Line cap in the widget list.** `LiveFileContent.splitLines` caps the
   widget `ListView` at 500 lines (`MAX_WIDGET_LINES`) to keep
   `RemoteViewsService` responsive; lines past 500 are still editable in the
   Quick-Edit overlay and full editor.
 - **No Kotlin unit tests yet.** `LiveFileContent` (checklist toggling,
-  inline markdown formatting, line splitting) is pure Kotlin, but
-  `app/android/app/build.gradle.kts` does not yet configure JUnit tests.
-- **Potential future enhancements:** quick-append `+` button on the widget
-  header for adding a line/task without loading the whole document and
-  configurable widget background opacity/theme. Also note that SAF document
-  providers that do not emit `ContentResolver.notifyChange` on background syncs
-  still require tapping Refresh.
+  `appendLine`, inline markdown formatting, line splitting) is pure Kotlin,
+  but `app/android/app/build.gradle.kts` does not yet configure JUnit tests.
+- **Potential future enhancements:** configurable widget background
+  opacity/theme. Also note that SAF document providers that do not emit
+  `ContentResolver.notifyChange` on background syncs still require tapping
+  Refresh.
