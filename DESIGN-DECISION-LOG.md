@@ -1,5 +1,17 @@
 # Design Decision Log
 
+## 2026-12-08: Release 0.4.0
+
+Bumped the app version from `0.3.2+5` to `0.4.0+6` and tagged `v0.4.0` to
+publish a minor release containing the resizable live file editor home screen
+widget, quick-add dialog and 1x1 quick checklist widget, and `ContentObserver`
+auto-refresh added since `v0.3.2`.
+
+- **Minor version bump (`0.3.2` to `0.4.0`) with incremented build number (`+6`).**
+  The changes since `v0.3.2` introduce new home screen widget features rather
+  than bug fixes alone, and `.github/workflows/release.yml` requires a strictly
+  higher `versionCode` than `v0.3.2`'s `5`.
+
 ## 2026-12-08: Release 0.3.2
 
 Bumped the app version from `0.3.1+4` to `0.3.2+5` and tagged `v0.3.2` to
