@@ -112,18 +112,19 @@ with fzf-style fuzzy matching, reached from the app bars.
 
 ## Live file editor widget
 
-- **Not yet tested on a device or compiled locally.** The new Kotlin code
+- **Not yet tested on a device or compiled locally.** The Kotlin widget code
   (`LiveFileContent.kt`, `LiveFileWidget.kt`, `LiveFileWidgetEditActivity.kt`,
-  `LiveFileWidgetQuickAddActivity.kt`, `QuickChecklistWidget.kt`) and Android
-  XML resources have not been run on an Android device/emulator or compiled
-  locally (no Android SDK in the local environment); CI builds the APK.
-- **Line cap in the widget list.** `LiveFileContent.splitLines` caps the
-  widget `ListView` at 500 lines (`MAX_WIDGET_LINES`) to keep
-  `RemoteViewsService` responsive; lines past 500 are still editable in the
-  Quick-Edit overlay and full editor.
-- **No Kotlin unit tests yet.** `LiveFileContent` (checklist toggling,
-  `insertLine`, inline markdown formatting, line splitting) is pure Kotlin,
-  but `app/android/app/build.gradle.kts` does not yet configure JUnit tests.
+  `LiveFileWidgetQuickAddActivity.kt`, `QuickChecklistWidget.kt`,
+  `TodoListContent.kt`, `TodoListWidget.kt`) and Android XML resources have
+  not been run on an Android device/emulator or compiled locally (no Android
+  SDK in the local environment); CI builds the APK.
+- **Line cap in the widget list.** `LiveFileContent.splitLines` and
+  `TodoListContent.buildDisplayRows` cap widget `ListView`s at 500 lines/rows
+  (`MAX_WIDGET_LINES`) to keep `RemoteViewsService` responsive; lines past 500
+  are still editable in the Quick-Edit overlay and full editor.
+- **No Kotlin unit tests yet.** `LiveFileContent` and `TodoListContent` are
+  pure Kotlin, but `app/android/app/build.gradle.kts` does not yet configure
+  JUnit tests.
 - **Quick-add header detection is ATX-only.** `LiveFileContent.insertLine`
   skips leading ATX headings (`#`–`######`) and their trailing blank lines,
   so Setext headings (`===` / `---`) or YAML frontmatter are not skipped as

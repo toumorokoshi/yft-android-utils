@@ -31,6 +31,7 @@ import android.widget.TextView
  */
 class LiveFileWidgetEditActivity : Activity() {
     private var widgetId = AppWidgetManager.INVALID_APPWIDGET_ID
+    private var widgetKind = LiveFileWidgetQuickAddActivity.KIND_LIVE
     private var targetUri: Uri? = null
     private var targetLineIndex: Int = -1
     private var fontSizeSp: Float = LiveFileContent.DEFAULT_FONT_SIZE_SP
@@ -69,6 +70,9 @@ class LiveFileWidgetEditActivity : Activity() {
                 LiveFileWidgets.EXTRA_WIDGET_ID,
                 AppWidgetManager.INVALID_APPWIDGET_ID,
             ) ?: AppWidgetManager.INVALID_APPWIDGET_ID
+        widgetKind =
+            intent?.getStringExtra(LiveFileWidgetQuickAddActivity.EXTRA_WIDGET_KIND)
+                ?: LiveFileWidgetQuickAddActivity.KIND_LIVE
         targetLineIndex = intent?.getIntExtra(LiveFileWidgets.EXTRA_LINE_INDEX, -1) ?: -1
 
         fileNameView = findViewById(R.id.edit_file_name)
@@ -120,20 +124,44 @@ class LiveFileWidgetEditActivity : Activity() {
     }
 
     private fun loadDocument() {
-        val target = LiveFileWidgets.find(this, widgetId)
-        if (target == null) {
-            saveStatusView.setText(R.string.live_file_edit_load_failed)
-            return
+        val initialName: String
+        val initialFontSizeSp: Float
+        if (widgetKind == LiveFileWidgetQuickAddActivity.KIND_TODO) {
+            val target = TodoListWidgets.find(this, widgetId)
+            if (target == null) {
+                saveStatusView.setText(R.string.live_file_edit_load_failed)
+                return
+            }
+            initialName = target.name
+            initialFontSizeSp = target.fontSizeSp
+        } else {
+            val target = LiveFileWidgets.find(this, widgetId)
+            if (target == null) {
+                saveStatusView.setText(R.string.live_file_edit_load_failed)
+                return
+            }
+            initialName = target.name
+            initialFontSizeSp = target.fontSizeSp
         }
-        fileNameView.text = target.name
-        fontSizeSp = target.fontSizeSp
+        fileNameView.text = initialName
+        fontSizeSp = initialFontSizeSp
         applyFontSize()
 
         val appContext = applicationContext
+        val kind = widgetKind
         LiveFileWidgets.ioExecutor.execute {
             try {
-                val resolved = LiveFileWidgets.resolveTarget(appContext, target)
-                if (resolved == null) {
+                val resolvedPair: Pair<Uri, String>? =
+                    if (kind == LiveFileWidgetQuickAddActivity.KIND_TODO) {
+                        TodoListWidgets.find(appContext, widgetId)
+                            ?.let { TodoListWidgets.resolveTarget(appContext, it) }
+                            ?.let { it.uri to it.name }
+                    } else {
+                        LiveFileWidgets.find(appContext, widgetId)
+                            ?.let { LiveFileWidgets.resolveTarget(appContext, it) }
+                            ?.let { it.uri to it.name }
+                    }
+                if (resolvedPair == null) {
                     runOnUiThread {
                         if (!isFinishing && !isDestroyed) {
                             saveStatusView.setText(R.string.live_file_edit_load_failed)
@@ -141,11 +169,12 @@ class LiveFileWidgetEditActivity : Activity() {
                     }
                     return@execute
                 }
-                val text = Documents.read(appContext, resolved.uri)
+                val (resolvedUri, resolvedName) = resolvedPair
+                val text = Documents.read(appContext, resolvedUri)
                 runOnUiThread {
                     if (isFinishing || isDestroyed) return@runOnUiThread
-                    targetUri = resolved.uri
-                    fileNameView.text = resolved.name
+                    targetUri = resolvedUri
+                    fileNameView.text = resolvedName
                     suppressTextEvents = true
                     editField.setText(text)
                     suppressTextEvents = false
@@ -191,12 +220,14 @@ class LiveFileWidgetEditActivity : Activity() {
         fontSizeSp = LiveFileContent.clampFontSize(fontSizeSp + delta)
         applyFontSize()
         if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
-            LiveFileWidgets.updateFontSize(applicationContext, widgetId, fontSizeSp)
-            LiveFileWidgets.update(
-                applicationContext,
-                AppWidgetManager.getInstance(applicationContext),
-                widgetId,
-            )
+            val manager = AppWidgetManager.getInstance(applicationContext)
+            if (widgetKind == LiveFileWidgetQuickAddActivity.KIND_TODO) {
+                TodoListWidgets.updateFontSize(applicationContext, widgetId, fontSizeSp)
+                TodoListWidgets.update(applicationContext, manager, widgetId)
+            } else {
+                LiveFileWidgets.updateFontSize(applicationContext, widgetId, fontSizeSp)
+                LiveFileWidgets.update(applicationContext, manager, widgetId)
+            }
         }
         if (isPreviewMode) renderPreview()
     }
@@ -316,6 +347,7 @@ class LiveFileWidgetEditActivity : Activity() {
                 Documents.write(appContext, uri, text)
                 if (updateWidget) {
                     LiveFileWidgets.updateForUri(appContext, uri)
+                    TodoListWidgets.updateForUri(appContext, uri)
                 }
                 runOnUiThread {
                     if (!isFinishing && !isDestroyed && !dirty) {

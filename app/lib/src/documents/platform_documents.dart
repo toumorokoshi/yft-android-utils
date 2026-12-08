@@ -80,13 +80,19 @@ class PlatformDocuments
       _channel.invokeMethod<void>('write', {'uri': document.uri, 'text': text});
 
   @override
-  Future<bool> pin(Document document) async =>
-      await _channel.invokeMethod<bool>('pinWidget', document.toMap()) ?? false;
-
-  @override
-  Future<bool> pinLive(Document document) async =>
-      await _channel.invokeMethod<bool>('pinLiveWidget', document.toMap()) ??
+  Future<bool> pin(
+    Document document, {
+    HomeWidgetType type = HomeWidgetType.markdownFile,
+  }) async =>
+      await _channel.invokeMethod<bool>(_pinMethod(type), document.toMap()) ??
       false;
+
+  static String _pinMethod(HomeWidgetType type) => switch (type) {
+    HomeWidgetType.markdownFile => 'pinWidget',
+    HomeWidgetType.liveFileEditor => 'pinLiveWidget',
+    HomeWidgetType.quickChecklist => 'pinQuickChecklistWidget',
+    HomeWidgetType.todoList => 'pinTodoListWidget',
+  };
 
   @override
   Future<Document?> initial() async =>

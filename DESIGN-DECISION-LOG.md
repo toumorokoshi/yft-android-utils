@@ -1,5 +1,34 @@
 # Design Decision Log
 
+## 2026-12-09: Markdown-backed to-do list widget and editor widget dropdown
+
+Added a resizable "To-do list" home screen widget (`TodoListWidget.kt`,
+`TodoListContent.kt`) backed by a markdown file, and replaced the editor's
+separate per-widget pin buttons with a single **Add widget to home screen**
+dropdown (`HomeWidgetType` in `document.dart` and `PopupMenuButton` in
+`markdown_editor_page.dart`).
+
+- **Unified `DocumentWidgets.pin(document, type: HomeWidgetType)` API.**
+  Instead of adding a new `MethodChannel` method and app bar button for each
+  widget type, `HomeWidgetType` covers `markdownFile`, `liveFileEditor`,
+  `quickChecklist`, and `todoList`, mapped uniformly in `PlatformDocuments` and
+  `DocumentsChannel.pinWidget`. `QuickChecklistWidgets` also gained
+  `requestPin` and `QuickChecklistWidgetPinnedReceiver` so all four widget
+  types can be pinned from the editor dropdown.
+- **Top-inserted tasks, bottom-appended general notes (`TodoListContent.kt`).**
+  New to-do items reuse `LiveFileContent.insertLine` so they insert at the top
+  below any leading ATX headings, while general notes use `appendNote` to
+  append at the bottom of the file (with a blank separator after checklist items
+  or headings). `buildDisplayRows` renders checklist items first—hiding checked
+  items unless the widget's `showChecked` toggle is enabled—followed by a
+  muted "Notes" divider and note lines underneath.
+- **Shared Quick-Add and Quick-Edit overlays.** `LiveFileWidgetQuickAddActivity`
+  accepts `KIND_TODO` and `EXTRA_IS_NOTE` (hiding the checklist checkbox and
+  allowing multi-line input for notes), and `LiveFileWidgetEditActivity` accepts
+  `KIND_TODO` so tapping the widget title or a note row opens the same fast
+  overlay and syncs updates across both `LiveFileWidgets` and
+  `TodoListWidgets`.
+
 ## 2026-12-09: Release 0.4.2
 
 Bumped the app version from `0.4.1+7` to `0.4.2+8` and tagged `v0.4.2` to

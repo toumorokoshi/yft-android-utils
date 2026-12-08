@@ -4,17 +4,25 @@ import android.app.Activity
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
+import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.widget.RemoteViews
 
-/** Storage and rendering for the 1x1 quick checklist item widget. */
+/** Storage, rendering, and pinning for the 1x1 quick checklist item widget. */
 object QuickChecklistWidgets {
     private const val PREFERENCES = "quick_checklist_widgets"
+    private const val PIN_WINDOW_MILLIS = 60_000L
     const val MAX_LISTED_FILES = 20_000
+
+    const val EXTRA_NAME = "dev.yft.yft_android_utils.extra.QUICK_NAME"
+    const val EXTRA_TREE_URI = "dev.yft.yft_android_utils.extra.QUICK_TREE_URI"
+    const val EXTRA_PATH = "dev.yft.yft_android_utils.extra.QUICK_PATH"
 
     data class Target(
         val widgetId: Int,
@@ -88,12 +96,51 @@ object QuickChecklistWidgets {
         return target.copy(uri = resolved, name = name)
     }
 
+    fun markPinned(context: Context, widgetId: Int) {
+        preferences(context).edit().putLong("pinned_$widgetId", System.currentTimeMillis()).apply()
+    }
+
+    fun consumeRecentPin(context: Context, widgetId: Int): Boolean {
+        val prefs = preferences(context)
+        val pinnedAt = prefs.getLong("pinned_$widgetId", 0L)
+        prefs.edit().remove("pinned_$widgetId").apply()
+        return System.currentTimeMillis() - pinnedAt < PIN_WINDOW_MILLIS
+    }
+
+    fun requestPin(
+        context: Context,
+        uri: Uri,
+        name: String,
+        treeUri: Uri? = null,
+        path: String? = null,
+    ): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
+        val manager = AppWidgetManager.getInstance(context)
+        if (!manager.isRequestPinAppWidgetSupported) return false
+        val callback =
+            Intent(context, QuickChecklistWidgetPinnedReceiver::class.java)
+                .setData(uri)
+                .putExtra(EXTRA_NAME, name)
+        if (treeUri != null && path != null) {
+            callback.putExtra(EXTRA_TREE_URI, treeUri.toString()).putExtra(EXTRA_PATH, path)
+        }
+        var flags = PendingIntent.FLAG_UPDATE_CURRENT
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) flags = flags or PendingIntent.FLAG_MUTABLE
+        val pinned = PendingIntent.getBroadcast(context, uri.hashCode() + 2, callback, flags)
+        return manager.requestPinAppWidget(
+            ComponentName(context, QuickChecklistWidgetProvider::class.java),
+            null,
+            pinned,
+        )
+    }
+
     fun remove(context: Context, widgetIds: IntArray) {
         val editor = preferences(context).edit()
         widgetIds.forEach {
             editor
                 .remove("uri_$it")
                 .remove("name_$it")
+                .remove("pinned_$it")
                 .remove("tree_uri_$it")
                 .remove("path_$it")
         }
@@ -145,6 +192,26 @@ class QuickChecklistWidgetProvider : AppWidgetProvider() {
     }
 }
 
+/** Binds the file to a quick checklist widget pinned from the editor's toolbar. */
+class QuickChecklistWidgetPinnedReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val widgetId =
+            intent.getIntExtra(
+                AppWidgetManager.EXTRA_APPWIDGET_ID,
+                AppWidgetManager.INVALID_APPWIDGET_ID,
+            )
+        val uri = intent.data
+        val name = intent.getStringExtra(QuickChecklistWidgets.EXTRA_NAME)
+        if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID || uri == null || name == null) return
+        val treeUri =
+            intent.getStringExtra(QuickChecklistWidgets.EXTRA_TREE_URI)?.let { Uri.parse(it) }
+        val path = intent.getStringExtra(QuickChecklistWidgets.EXTRA_PATH)
+        QuickChecklistWidgets.save(context, widgetId, uri, name, treeUri, path)
+        QuickChecklistWidgets.markPinned(context, widgetId)
+        QuickChecklistWidgets.update(context, AppWidgetManager.getInstance(context), widgetId)
+    }
+}
+
 /**
  * Launched by the home screen when a quick checklist widget is placed (or reconfigured): shows the
  * system file picker and binds the chosen file to the widget. Cancelling removes the widget.
@@ -161,6 +228,11 @@ class QuickChecklistWidgetConfigureActivity : Activity() {
                 AppWidgetManager.INVALID_APPWIDGET_ID,
             ) ?: AppWidgetManager.INVALID_APPWIDGET_ID
         if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
+            finish()
+            return
+        }
+        if (QuickChecklistWidgets.consumeRecentPin(this, widgetId)) {
+            setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
             finish()
             return
         }

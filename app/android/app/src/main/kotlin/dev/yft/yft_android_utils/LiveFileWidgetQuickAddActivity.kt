@@ -4,6 +4,7 @@ import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.os.Bundle
 import android.text.Editable
+import android.text.InputType
 import android.text.TextWatcher
 import android.util.Log
 import android.view.KeyEvent
@@ -24,6 +25,7 @@ import android.widget.TextView
 class LiveFileWidgetQuickAddActivity : Activity() {
     private var widgetId = AppWidgetManager.INVALID_APPWIDGET_ID
     private var widgetKind = KIND_LIVE
+    private var isNoteMode = false
     private var isSubmitting = false
 
     private lateinit var fileNameView: TextView
@@ -52,6 +54,7 @@ class LiveFileWidgetQuickAddActivity : Activity() {
                 AppWidgetManager.INVALID_APPWIDGET_ID,
             ) ?: AppWidgetManager.INVALID_APPWIDGET_ID
         widgetKind = intent?.getStringExtra(EXTRA_WIDGET_KIND) ?: KIND_LIVE
+        isNoteMode = intent?.getBooleanExtra(EXTRA_IS_NOTE, false) ?: false
 
         fileNameView = findViewById(R.id.quick_add_file_name)
         statusView = findViewById(R.id.quick_add_status)
@@ -59,14 +62,25 @@ class LiveFileWidgetQuickAddActivity : Activity() {
         checklistCheckbox = findViewById(R.id.quick_add_checklist)
         submitButton = findViewById(R.id.quick_add_submit_btn)
 
+        if (isNoteMode) {
+            checklistCheckbox.visibility = View.GONE
+            inputField.setHint(R.string.todo_list_quick_note_hint)
+            inputField.isSingleLine = false
+            inputField.maxLines = 5
+            inputField.inputType =
+                InputType.TYPE_CLASS_TEXT or
+                    InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or
+                    InputType.TYPE_TEXT_FLAG_MULTI_LINE
+        }
+
         findViewById<Button>(R.id.quick_add_cancel_btn).setOnClickListener { finish() }
         submitButton.setOnClickListener { submit() }
 
         val targetName =
-            if (widgetKind == KIND_QUICK) {
-                QuickChecklistWidgets.find(this, widgetId)?.name
-            } else {
-                LiveFileWidgets.find(this, widgetId)?.name
+            when (widgetKind) {
+                KIND_QUICK -> QuickChecklistWidgets.find(this, widgetId)?.name
+                KIND_TODO -> TodoListWidgets.find(this, widgetId)?.name
+                else -> LiveFileWidgets.find(this, widgetId)?.name
             }
 
         if (targetName == null) {
@@ -93,6 +107,7 @@ class LiveFileWidgetQuickAddActivity : Activity() {
             },
         )
         inputField.setOnEditorActionListener { _, actionId, event ->
+            if (isNoteMode) return@setOnEditorActionListener false
             val isSubmitAction =
                 actionId == EditorInfo.IME_ACTION_DONE ||
                     actionId == EditorInfo.IME_ACTION_SEND ||
@@ -122,15 +137,20 @@ class LiveFileWidgetQuickAddActivity : Activity() {
         val appContext = applicationContext
         val targetWidgetId = widgetId
         val targetKind = widgetKind
+        val noteMode = isNoteMode
         LiveFileWidgets.ioExecutor.execute {
             try {
                 val resolvedUri =
-                    if (targetKind == KIND_QUICK) {
-                        QuickChecklistWidgets.find(appContext, targetWidgetId)
-                            ?.let { QuickChecklistWidgets.resolveTarget(appContext, it)?.uri }
-                    } else {
-                        LiveFileWidgets.find(appContext, targetWidgetId)
-                            ?.let { LiveFileWidgets.resolveTarget(appContext, it)?.uri }
+                    when (targetKind) {
+                        KIND_QUICK ->
+                            QuickChecklistWidgets.find(appContext, targetWidgetId)
+                                ?.let { QuickChecklistWidgets.resolveTarget(appContext, it)?.uri }
+                        KIND_TODO ->
+                            TodoListWidgets.find(appContext, targetWidgetId)
+                                ?.let { TodoListWidgets.resolveTarget(appContext, it)?.uri }
+                        else ->
+                            LiveFileWidgets.find(appContext, targetWidgetId)
+                                ?.let { LiveFileWidgets.resolveTarget(appContext, it)?.uri }
                     }
                 if (resolvedUri == null) {
                     runOnUiThread {
@@ -142,9 +162,15 @@ class LiveFileWidgetQuickAddActivity : Activity() {
                     return@execute
                 }
                 val current = Documents.read(appContext, resolvedUri)
-                val updated = LiveFileContent.insertLine(current, item, asChecklist)
+                val updated =
+                    if (noteMode) {
+                        TodoListContent.appendNote(current, item)
+                    } else {
+                        LiveFileContent.insertLine(current, item, asChecklist)
+                    }
                 Documents.write(appContext, resolvedUri, updated)
                 LiveFileWidgets.updateForUri(appContext, resolvedUri)
+                TodoListWidgets.updateForUri(appContext, resolvedUri)
                 runOnUiThread {
                     if (!isFinishing && !isDestroyed) finish()
                 }
@@ -173,8 +199,10 @@ class LiveFileWidgetQuickAddActivity : Activity() {
 
     companion object {
         const val EXTRA_WIDGET_KIND = "dev.yft.yft_android_utils.extra.QUICK_ADD_KIND"
+        const val EXTRA_IS_NOTE = "dev.yft.yft_android_utils.extra.QUICK_ADD_IS_NOTE"
         const val KIND_LIVE = "live"
         const val KIND_QUICK = "quick"
+        const val KIND_TODO = "todo"
         private const val TAG = "LiveFileWidgetQuickAdd"
     }
 }

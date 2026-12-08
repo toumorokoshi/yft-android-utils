@@ -53,11 +53,13 @@ A sub-app that edits one markdown file on the device, saving as you type.
 - Placing the widget opens the system file picker; the chosen file is
   bound to that widget. Cancelling the picker removes the widget. On
   Android 12 and later the widget can be reconfigured to another file.
-- The editor's **Add widget to home screen** button asks the home screen
-  to add a widget for the open file (Android 8.0 and later). The home
-  screen shows its own prompt to place it, and the placed widget opens
-  that file without showing the picker. When the home screen cannot add
-  widgets for apps, the editor says to add one from the widget list.
+- The editor's **Add widget to home screen** dropdown button asks the home
+  screen to add a widget for the open file (Android 8.0 and later), letting
+  the user choose between **Markdown file**, **Live file editor**, **Quick
+  checklist item**, and **To-do list**. The home screen shows its own prompt to
+  place it, and the placed widget opens or binds that file without showing the
+  picker. When the home screen cannot add widgets for apps, the editor says to
+  add one from the widget list.
 - The widget shows a document icon and the file name.
 - Tapping it opens the app straight into the editor for that file, with
   the launcher behind it, replacing any editor already open.
@@ -86,9 +88,8 @@ A sub-app that edits one markdown file on the device, saving as you type.
   configuration dialog to choose the file, font size (8–22 sp, default 11 sp),
   and default display mode (Markdown preview or Raw text). On Android 12 and
   later the widget can be reconfigured.
-- The editor's **Add live editor widget to home screen** button asks the home
-  screen to add a live file editor widget for the open file (Android 8.0 and
-  later).
+- The editor's **Add widget to home screen** dropdown also lets the user pin a
+  live file editor widget for the open file (Android 8.0 and later).
 - The widget header shows the file name and buttons to quick-add an item
   (`+`), toggle between **Markdown preview** and **Raw text**, refresh the
   file, or open the file in the full Flutter editor.
@@ -121,4 +122,24 @@ A sub-app that edits one markdown file on the device, saving as you type.
 - Tapping it opens the floating Quick-Add dialog directly for that file so
   new checklist tasks (`- [ ] ...`) or plain list items can be inserted at the
   top (below any leading headers) in one tap and immediately reflected in any
-  live file editor widgets bound to the same file.
+  live file editor or to-do list widgets bound to the same file.
+
+## To-do list widget
+
+- A resizable home screen widget (default 3×2), "To-do list", uses a chosen
+  markdown file as the source for a to-do list and general notes.
+- Placing the widget opens the system file picker (if not already bound) and a
+  configuration dialog to choose the file and font size (8–22 sp, default
+  11 sp). On Android 12 and later the widget can be reconfigured. It can also
+  be pinned directly from the editor's **Add widget to home screen** dropdown.
+- New to-do items (`+` button) are inserted at the top of the list (below any
+  leading headers) via the floating Quick-Add dialog.
+- Checked checklist items (`- [x]`) are hidden from the widget view by default;
+  a header toggle button switches between hiding and showing checked items so
+  completed tasks can be recovered by unchecking them.
+- A header note button opens the floating Quick-Add dialog in note mode to
+  append general notes to the bottom of the file, and non-checklist note lines
+  render underneath the to-do list items.
+- Writes from the Quick-Add dialog, Quick-Edit overlay, Flutter markdown
+  editor, or external edits (`ContentObserver`) automatically refresh any to-do
+  list widgets bound to that file.

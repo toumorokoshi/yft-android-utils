@@ -121,8 +121,17 @@ In `app/android/app/src/main/kotlin/dev/yft/yft_android_utils/`:
   refreshing any live file editor widgets for that URI.
 - `QuickChecklistWidget.kt`: the 1x1 "Quick checklist item" home screen
   widget (`QuickChecklistWidgetProvider`,
-  `QuickChecklistWidgetConfigureActivity`, `QuickChecklistWidgets`) that
-  binds a file and opens `LiveFileWidgetQuickAddActivity` on tap.
+  `QuickChecklistWidgetConfigureActivity`, `QuickChecklistWidgetPinnedReceiver`,
+  `QuickChecklistWidgets`) that binds a file and opens
+  `LiveFileWidgetQuickAddActivity` on tap.
+- `TodoListContent.kt`: pure markdown parsing and note-appending helpers for
+  the to-do list widget (`buildDisplayRows`, `appendNote`).
+- `TodoListWidget.kt`: the resizable "To-do list" home screen widget
+  (`TodoListWidgetProvider`, `TodoListWidgetService`,
+  `TodoListWidgetConfigureActivity`, `TodoListWidgetPinnedReceiver`,
+  `TodoListWidgets`) showing unchecked to-do items (with a header toggle to
+  show/hide checked items), a quick-add button, a general-notes button, and
+  `ContentObserver` auto-refresh.
 
 The widget's layout, drawables, strings and provider info are in
 `app/android/app/src/main/res/`.

@@ -50,16 +50,18 @@ abstract interface class DocumentStore {
   Future<void> write(Document document, String text);
 }
 
+/// Home screen widget types that can be pinned for a [Document].
+enum HomeWidgetType { markdownFile, liveFileEditor, quickChecklist, todoList }
+
 /// Home screen widgets that open or live-edit a [Document].
 abstract interface class DocumentWidgets {
-  /// Asks the home screen to add a 1x1 shortcut widget that opens [document].
+  /// Asks the home screen to add a widget of [type] for [document].
   /// The home screen then asks the user to place it. Returns false when it
   /// cannot add widgets for apps.
-  Future<bool> pin(Document document);
-
-  /// Asks the home screen to add a resizable live-editor widget for [document].
-  /// Returns false when it cannot add widgets for apps.
-  Future<bool> pinLive(Document document);
+  Future<bool> pin(
+    Document document, {
+    HomeWidgetType type = HomeWidgetType.markdownFile,
+  });
 }
 
 /// Documents the app is asked to open from outside, such as a tap on a home

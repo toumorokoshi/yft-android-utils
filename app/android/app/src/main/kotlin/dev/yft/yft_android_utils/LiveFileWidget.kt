@@ -398,6 +398,7 @@ class LiveFileWidgetProvider : AppWidgetProvider() {
                                 if (updated != current) {
                                     Documents.write(appContext, resolved.uri, updated)
                                     LiveFileWidgets.updateForUri(appContext, resolved.uri)
+                                    TodoListWidgets.updateForUri(appContext, resolved.uri)
                                 }
                             }
                         } catch (error: Exception) {

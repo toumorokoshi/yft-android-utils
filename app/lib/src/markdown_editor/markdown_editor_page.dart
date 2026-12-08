@@ -20,7 +20,7 @@ final _log = Logger('markdown_editor');
 /// Shown when the home screen cannot add widgets for apps.
 const pinUnsupportedMessage =
     'This home screen cannot add widgets from apps. Long-press the home '
-    'screen and add "Markdown file" from its widgets instead.';
+    'screen and add the widget from its widgets instead.';
 
 /// Edits [document], saving as you type, with a rendered preview.
 class MarkdownEditorPage extends StatefulWidget {
@@ -101,15 +101,12 @@ class _MarkdownEditorPageState extends State<MarkdownEditorPage> {
     _editorFocusNode.requestFocus();
   }
 
-  Future<void> _pinWidget() => _pin(() => widget.widgets.pin(widget.document));
-
-  Future<void> _pinLiveWidget() =>
-      _pin(() => widget.widgets.pinLive(widget.document));
-
-  Future<void> _pin(Future<bool> Function() request) async {
+  Future<void> _pinWidget(HomeWidgetType type) async {
     final String? message;
     try {
-      message = await request() ? null : pinUnsupportedMessage;
+      message = await widget.widgets.pin(widget.document, type: type)
+          ? null
+          : pinUnsupportedMessage;
     } on PlatformException catch (error, stackTrace) {
       _log.warning('could not pin a widget', error, stackTrace);
       if (!mounted) return;
@@ -156,15 +153,48 @@ class _MarkdownEditorPageState extends State<MarkdownEditorPage> {
                 icon: Icon(_preview ? Icons.edit : Icons.visibility),
                 onPressed: () => setState(() => _preview = !_preview),
               ),
-            IconButton(
+            PopupMenuButton<HomeWidgetType>(
               tooltip: 'Add widget to home screen',
               icon: const Icon(Icons.add_to_home_screen),
-              onPressed: _pinWidget,
-            ),
-            IconButton(
-              tooltip: 'Add live editor widget to home screen',
-              icon: const Icon(Icons.edit_note),
-              onPressed: _pinLiveWidget,
+              onSelected: _pinWidget,
+              itemBuilder: (context) => const [
+                PopupMenuItem(
+                  value: HomeWidgetType.markdownFile,
+                  child: ListTile(
+                    leading: Icon(Icons.description_outlined),
+                    title: Text('Markdown file'),
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                  ),
+                ),
+                PopupMenuItem(
+                  value: HomeWidgetType.liveFileEditor,
+                  child: ListTile(
+                    leading: Icon(Icons.edit_note),
+                    title: Text('Live file editor'),
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                  ),
+                ),
+                PopupMenuItem(
+                  value: HomeWidgetType.quickChecklist,
+                  child: ListTile(
+                    leading: Icon(Icons.add_task),
+                    title: Text('Quick checklist item'),
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                  ),
+                ),
+                PopupMenuItem(
+                  value: HomeWidgetType.todoList,
+                  child: ListTile(
+                    leading: Icon(Icons.checklist),
+                    title: Text('To-do list'),
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                  ),
+                ),
+              ],
             ),
           ],
           body: switch (status) {

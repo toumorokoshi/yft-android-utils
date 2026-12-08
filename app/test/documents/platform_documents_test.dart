@@ -20,7 +20,10 @@ void main() {
       return switch (call.method) {
         'pick' || 'create' || 'initialDocument' => notes.toMap(),
         'read' => '# notes',
-        'pinWidget' || 'pinLiveWidget' => true,
+        'pinWidget' ||
+        'pinLiveWidget' ||
+        'pinQuickChecklistWidget' ||
+        'pinTodoListWidget' => true,
         _ => null,
       };
     });
@@ -43,16 +46,19 @@ void main() {
     expect(calls.last.arguments, {'uri': notes.uri, 'text': 'text'});
   });
 
-  test('pin sends the document', () async {
-    expect(await documents.pin(notes), isTrue);
-    expect(calls.single.method, 'pinWidget');
-    expect(calls.single.arguments, notes.toMap());
-  });
+  test('pin sends the document for each widget type', () async {
+    final expected = {
+      HomeWidgetType.markdownFile: 'pinWidget',
+      HomeWidgetType.liveFileEditor: 'pinLiveWidget',
+      HomeWidgetType.quickChecklist: 'pinQuickChecklistWidget',
+      HomeWidgetType.todoList: 'pinTodoListWidget',
+    };
 
-  test('pinLive sends the document', () async {
-    expect(await documents.pinLive(notes), isTrue);
-    expect(calls.single.method, 'pinLiveWidget');
-    expect(calls.single.arguments, notes.toMap());
+    for (final entry in expected.entries) {
+      expect(await documents.pin(notes, type: entry.key), isTrue);
+      expect(calls.last.method, entry.value);
+      expect(calls.last.arguments, notes.toMap());
+    }
   });
 
   test('pickFolder returns the chosen folder', () async {

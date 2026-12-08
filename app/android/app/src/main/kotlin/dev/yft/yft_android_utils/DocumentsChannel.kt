@@ -65,44 +65,13 @@ class DocumentsChannel(private val activity: Activity, messenger: BinaryMessenge
                     val uri = uriArgument(call)
                     Documents.write(context, uri, call.argument<String>("text") ?: "")
                     LiveFileWidgets.updateForUri(context, uri)
+                    TodoListWidgets.updateForUri(context, uri)
                     null
                 }
-            "pinWidget" -> {
-                val uri = uriArgument(call)
-                val name = call.argument<String>("name") ?: ""
-                listing.execute {
-                    val location = Documents.resolveTreePath(context, uri, MAX_LISTED_FILES)
-                    main.post {
-                        result.success(
-                            MarkdownWidgets.requestPin(
-                                context,
-                                uri,
-                                name,
-                                location?.first,
-                                location?.second,
-                            )
-                        )
-                    }
-                }
-            }
-            "pinLiveWidget" -> {
-                val uri = uriArgument(call)
-                val name = call.argument<String>("name") ?: ""
-                listing.execute {
-                    val location = Documents.resolveTreePath(context, uri, MAX_LISTED_FILES)
-                    main.post {
-                        result.success(
-                            LiveFileWidgets.requestPin(
-                                context,
-                                uri,
-                                name,
-                                location?.first,
-                                location?.second,
-                            )
-                        )
-                    }
-                }
-            }
+            "pinWidget" -> pinWidget(call, result, MarkdownWidgets::requestPin)
+            "pinLiveWidget" -> pinWidget(call, result, LiveFileWidgets::requestPin)
+            "pinQuickChecklistWidget" -> pinWidget(call, result, QuickChecklistWidgets::requestPin)
+            "pinTodoListWidget" -> pinWidget(call, result, TodoListWidgets::requestPin)
             "initialDocument" -> {
                 val intent = if (initialDocumentSent) null else activity.intent
                 initialDocumentSent = true
@@ -223,6 +192,29 @@ class DocumentsChannel(private val activity: Activity, messenger: BinaryMessenge
         }
         pendingPick = PendingPick(result, describe)
         activity.startActivityForResult(intent, REQUEST_PICK)
+    }
+
+    private fun pinWidget(
+        call: MethodCall,
+        result: MethodChannel.Result,
+        requestPin: (android.content.Context, Uri, String, Uri?, String?) -> Boolean,
+    ) {
+        val uri = uriArgument(call)
+        val name = call.argument<String>("name") ?: ""
+        listing.execute {
+            val location = Documents.resolveTreePath(context, uri, MAX_LISTED_FILES)
+            main.post {
+                result.success(
+                    requestPin(
+                        context,
+                        uri,
+                        name,
+                        location?.first,
+                        location?.second,
+                    )
+                )
+            }
+        }
     }
 
     private fun uriArgument(call: MethodCall): Uri =

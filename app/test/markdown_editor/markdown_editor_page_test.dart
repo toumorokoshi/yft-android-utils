@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yft_android_utils/src/documents/document.dart';
 import 'package:yft_android_utils/src/markdown_editor/markdown_editor_page.dart';
 
 import '../support/fakes.dart';
@@ -100,23 +101,24 @@ void main() {
     expect(find.text('# Title'), findsOneWidget);
   });
 
-  testWidgets('adds a home screen widget for the file', (tester) async {
+  testWidgets('adds each widget type from the widget dropdown', (tester) async {
     await pumpEditor(tester);
 
-    await tester.tap(find.byTooltip('Add widget to home screen'));
-    await tester.pump();
+    final cases = [
+      (label: 'Markdown file', type: HomeWidgetType.markdownFile),
+      (label: 'Live file editor', type: HomeWidgetType.liveFileEditor),
+      (label: 'Quick checklist item', type: HomeWidgetType.quickChecklist),
+      (label: 'To-do list', type: HomeWidgetType.todoList),
+    ];
 
-    expect(widgets.pinned, [notes]);
-    expect(find.byType(SnackBar), findsNothing);
-  });
+    for (final entry in cases) {
+      await tester.tap(find.byTooltip('Add widget to home screen'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(entry.label));
+      await tester.pump();
+      expect(widgets.pinnedFor(entry.type), [notes]);
+    }
 
-  testWidgets('adds a live editor widget for the file', (tester) async {
-    await pumpEditor(tester);
-
-    await tester.tap(find.byTooltip('Add live editor widget to home screen'));
-    await tester.pump();
-
-    expect(widgets.pinnedLive, [notes]);
     expect(find.byType(SnackBar), findsNothing);
   });
 
@@ -127,6 +129,8 @@ void main() {
     await pumpEditor(tester);
 
     await tester.tap(find.byTooltip('Add widget to home screen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('To-do list'));
     await tester.pump();
 
     expect(find.text(pinUnsupportedMessage), findsOneWidget);

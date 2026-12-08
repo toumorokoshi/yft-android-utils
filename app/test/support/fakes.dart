@@ -77,21 +77,23 @@ class FakeRecentDocuments implements RecentDocuments {
       documents = addRecentDocument(documents, document);
 }
 
-/// Records pinned documents; [supported] is what the home screen reports.
+/// Records pinned documents by widget type; [supported] is what the home
+/// screen reports.
 class FakeDocumentWidgets implements DocumentWidgets {
   bool supported = true;
-  final pinned = <Document>[];
-  final pinnedLive = <Document>[];
+  final pinnedRequests = <({Document document, HomeWidgetType type})>[];
+
+  List<Document> pinnedFor(HomeWidgetType type) => [
+    for (final request in pinnedRequests)
+      if (request.type == type) request.document,
+  ];
 
   @override
-  Future<bool> pin(Document document) async {
-    if (supported) pinned.add(document);
-    return supported;
-  }
-
-  @override
-  Future<bool> pinLive(Document document) async {
-    if (supported) pinnedLive.add(document);
+  Future<bool> pin(
+    Document document, {
+    HomeWidgetType type = HomeWidgetType.markdownFile,
+  }) async {
+    if (supported) pinnedRequests.add((document: document, type: type));
     return supported;
   }
 }
