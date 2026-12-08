@@ -1,5 +1,15 @@
 # Design Decision Log
 
+## 2026-12-08: Release 0.3.2
+
+Bumped the app version from `0.3.1+4` to `0.3.2+5` and tagged `v0.3.2` to
+publish a patch release containing the fix preventing stale widget intents
+and redundant editor refreshes added since `v0.3.1`.
+
+- **Patch version bump (`0.3.1` to `0.3.2`) with incremented build number (`+5`).**
+  `v0.3.1` had build number `4`, and `.github/workflows/release.yml`
+  requires a strictly higher `versionCode` on each tagged release.
+
 ## 2026-12-01: Prevent stale widget intents and redundant editor refreshes
 
 Focusing on a markdown file could unexpectedly navigate back to a previously
