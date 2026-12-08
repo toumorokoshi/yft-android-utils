@@ -1,5 +1,19 @@
 # Design Decision Log
 
+## 2026-12-08: Insert quick-add todo items at top below headers
+
+Updated `LiveFileContent` and `LiveFileWidgetQuickAddActivity` so quick-add
+items from the live file editor widget and 1×1 quick checklist widget are
+inserted at the top of the file, below any leading headers, rather than
+appended to the end.
+
+- **Replaced `LiveFileContent.appendLine` with `LiveFileContent.insertLine`.**
+  Scans from the start of the document past any leading blank lines, ATX
+  headings (`HEADING_REGEX`), and blank lines immediately following those
+  headings, then inserts the new item at that index. If there are no leading
+  headings (even if there are leading blank lines), the item is inserted at
+  line 0. Preserves `\r\n` vs `\n` line endings and trailing newline presence.
+
 ## 2026-12-08: Release 0.4.0
 
 Bumped the app version from `0.3.2+5` to `0.4.0+6` and tagged `v0.4.0` to

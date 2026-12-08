@@ -84,21 +84,51 @@ object LiveFileContent {
     }
 
     /**
-     * Appends [newItem] (trimmed) to [existingText], prefixed with `- [ ] ` when [asChecklist] is
-     * true. Preserves trailing newlines and line ending style (`\r\n` vs `\n`), and returns
+     * Inserts [newItem] (trimmed) at the top of [existingText], below any leading headers (and
+     * blank lines immediately following them), prefixed with `- [ ] ` when [asChecklist] is true.
+     * Preserves trailing newlines and line ending style (`\r\n` vs `\n`), and returns
      * [existingText] unchanged if [newItem] is blank.
      */
-    fun appendLine(existingText: String, newItem: String, asChecklist: Boolean): String {
+    fun insertLine(existingText: String, newItem: String, asChecklist: Boolean): String {
         val trimmed = newItem.trim()
         if (trimmed.isEmpty()) return existingText
         val line = if (asChecklist) "- [ ] $trimmed" else trimmed
         if (existingText.isEmpty()) return line
+
         val lineEnding = if (existingText.contains("\r\n")) "\r\n" else "\n"
-        return when {
-            existingText.endsWith("\r\n") -> "$existingText$line\r\n"
-            existingText.endsWith("\n") -> "$existingText$line\n"
-            else -> "$existingText$lineEnding$line"
+        val hadTrailingNewline = existingText.endsWith("\n")
+        val content =
+            when {
+                existingText.endsWith("\r\n") -> existingText.dropLast(2)
+                existingText.endsWith("\n") -> existingText.dropLast(1)
+                else -> existingText
+            }
+        val lines = content.split("\n").map { it.removeSuffix("\r") }.toMutableList()
+
+        // Skip leading blank lines and ATX headings (plus blank lines immediately after each
+        // heading), but if there are no leading headings at all, insert at index 0.
+        var insertIndex = 0
+        var i = 0
+        while (i < lines.size) {
+            val current = lines[i]
+            if (current.isBlank()) {
+                i++
+                continue
+            }
+            if (HEADING_REGEX.matches(current)) {
+                i++
+                while (i < lines.size && lines[i].isBlank()) {
+                    i++
+                }
+                insertIndex = i
+                continue
+            }
+            break
         }
+
+        lines.add(insertIndex, line)
+        val joined = lines.joinToString(lineEnding)
+        return if (hadTrailingNewline) "$joined$lineEnding" else joined
     }
 
     /** Splits [text] into display lines, capped at [maxLines]. */

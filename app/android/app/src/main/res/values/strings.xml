@@ -18,7 +18,7 @@
     <string name="live_file_quick_add_submit">Add</string>
 
     <string name="quick_checklist_widget_label">Quick checklist item</string>
-    <string name="quick_checklist_widget_description">Opens a quick dialog to append a checklist item to a markdown file</string>
+    <string name="quick_checklist_widget_description">Opens a quick dialog to add a checklist item to a markdown file</string>
 
     <string name="live_file_config_title">Configure live file widget</string>
     <string name="live_file_config_file_label">File</string>

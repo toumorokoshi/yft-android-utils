@@ -16,9 +16,10 @@ import android.widget.EditText
 import android.widget.TextView
 
 /**
- * Lightweight dialog-style overlay Activity that appends a single item (optionally formatted as a
- * `- [ ] ` checklist task) to a bound markdown file without loading the full document into an
- * editor, then refreshes any [LiveFileWidgetProvider] widgets bound to that file.
+ * Lightweight dialog-style overlay Activity that inserts a single item (optionally formatted as a
+ * `- [ ] ` checklist task) at the top of a bound markdown file (below any leading headers) without
+ * loading the full document into an editor, then refreshes any [LiveFileWidgetProvider] widgets
+ * bound to that file.
  */
 class LiveFileWidgetQuickAddActivity : Activity() {
     private var widgetId = AppWidgetManager.INVALID_APPWIDGET_ID
@@ -141,7 +142,7 @@ class LiveFileWidgetQuickAddActivity : Activity() {
                     return@execute
                 }
                 val current = Documents.read(appContext, resolvedUri)
-                val updated = LiveFileContent.appendLine(current, item, asChecklist)
+                val updated = LiveFileContent.insertLine(current, item, asChecklist)
                 Documents.write(appContext, resolvedUri, updated)
                 LiveFileWidgets.updateForUri(appContext, resolvedUri)
                 runOnUiThread {

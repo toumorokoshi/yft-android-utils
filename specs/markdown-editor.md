@@ -95,9 +95,9 @@ A sub-app that edits one markdown file on the device, saving as you type.
 - Tapping `+` on the live file editor widget opens a lightweight floating
   Quick-Add dialog with a single-line text field, a "Add as checklist item
   (`- [ ]`)" checkbox (checked by default), and Cancel/Add actions (with IME
-  Done/Send support). Submitting appends the line to the file without loading
-  the full document in an editor and immediately refreshes any live file
-  editor widgets bound to that file.
+  Done/Send support). Submitting inserts the line at the top of the file, below
+  any leading headers, without loading the full document in an editor and
+  immediately refreshes any live file editor widgets bound to that file.
 - In **Markdown preview** mode, checklist lines (`- [ ]` / `- [x]`) show a
   tappable checkbox that toggles the item directly in the file and updates the
   widget without opening an activity.
@@ -119,6 +119,6 @@ A sub-app that edits one markdown file on the device, saving as you type.
 - A 1×1 home screen widget, "Quick checklist item", binds a chosen file (via
   the system file picker when placed, reconfigurable on Android 12 and later).
 - Tapping it opens the floating Quick-Add dialog directly for that file so
-  new checklist tasks (`- [ ] ...`) or plain list items can be appended in one
-  tap and immediately reflected in any live file editor widgets bound to the
-  same file.
+  new checklist tasks (`- [ ] ...`) or plain list items can be inserted at the
+  top (below any leading headers) in one tap and immediately reflected in any
+  live file editor widgets bound to the same file.

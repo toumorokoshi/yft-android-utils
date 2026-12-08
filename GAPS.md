@@ -126,8 +126,12 @@ with fzf-style fuzzy matching, reached from the app bars.
   `RemoteViewsService` responsive; lines past 500 are still editable in the
   Quick-Edit overlay and full editor.
 - **No Kotlin unit tests yet.** `LiveFileContent` (checklist toggling,
-  `appendLine`, inline markdown formatting, line splitting) is pure Kotlin,
+  `insertLine`, inline markdown formatting, line splitting) is pure Kotlin,
   but `app/android/app/build.gradle.kts` does not yet configure JUnit tests.
+- **Quick-add header detection is ATX-only.** `LiveFileContent.insertLine`
+  skips leading ATX headings (`#`–`######`) and their trailing blank lines,
+  so Setext headings (`===` / `---`) or YAML frontmatter are not skipped as
+  headers.
 - **Potential future enhancements:** configurable widget background
   opacity/theme. Also note that SAF document providers that do not emit
   `ContentResolver.notifyChange` on background syncs still require tapping
