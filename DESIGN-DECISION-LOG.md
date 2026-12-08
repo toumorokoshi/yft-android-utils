@@ -1,5 +1,15 @@
 # Design Decision Log
 
+## 2026-12-08: Release 0.4.1
+
+Bumped the app version from `0.4.0+6` to `0.4.1+7` and tagged `v0.4.1` to
+publish a patch release containing the quick-add top-of-file insertion behavior
+below leading headers added since `v0.4.0`.
+
+- **Patch version bump (`0.4.0` to `0.4.1`) with incremented build number (`+7`).**
+  `v0.4.0` had build number `6`, and `.github/workflows/release.yml` requires a
+  strictly higher `versionCode` on each tagged release.
+
 ## 2026-12-08: Insert quick-add todo items at top below headers
 
 Updated `LiveFileContent` and `LiveFileWidgetQuickAddActivity` so quick-add
