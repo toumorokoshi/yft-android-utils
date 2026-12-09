@@ -754,7 +754,7 @@ class TodoListWidgetConfigureActivity : Activity() {
         }
 
         setContentView(R.layout.live_file_widget_configure)
-        setTitle(R.string.todo_list_config_title)
+        findViewById<TextView>(R.id.config_title).setText(R.string.todo_list_config_title)
         findViewById<TextView>(R.id.config_mode_label).visibility = View.GONE
         findViewById<RadioGroup>(R.id.config_mode_group).visibility = View.GONE
 
