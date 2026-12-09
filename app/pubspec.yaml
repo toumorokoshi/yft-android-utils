@@ -2,7 +2,7 @@ name: yft_android_utils
 description: "Android utilities."
 publish_to: "none"
 resolution: workspace
-version: 0.4.2+8
+version: 0.5.0+9
 
 environment:
   sdk: ^3.13.5

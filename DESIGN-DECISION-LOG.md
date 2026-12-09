@@ -1,5 +1,17 @@
 # Design Decision Log
 
+## 2026-12-09: Release 0.5.0
+
+Bumped the app version from `0.4.2+8` to `0.5.0+9` and tagged `v0.5.0` to
+publish a minor release containing the markdown-backed to-do list home screen
+widget and the unified editor widget dropdown added since `v0.4.2`.
+
+- **Minor version bump (`0.4.2` to `0.5.0`) with incremented build number (`+9`).**
+  Added a new user-facing home screen widget (`TodoListWidget`) and unified the
+  editor's home screen widget pinning UI under `HomeWidgetType`. `v0.4.2` had
+  build number `8`, and `.github/workflows/release.yml` requires a strictly higher
+  `versionCode` on each tagged release.
+
 ## 2026-12-09: Markdown-backed to-do list widget and editor widget dropdown
 
 Added a resizable "To-do list" home screen widget (`TodoListWidget.kt`,
