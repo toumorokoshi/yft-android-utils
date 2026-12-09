@@ -1,5 +1,18 @@
 # Design Decision Log
 
+## 2026-12-09: Release 0.4.2
+
+Bumped the app version from `0.4.1+7` to `0.4.2+8` and tagged `v0.4.2` to
+publish the first release-signed APK after configuring the `ANDROID_KEYSTORE*`
+GitHub Actions secrets.
+
+- **Patch version bump (`0.4.1` to `0.4.2`) with incremented build number (`+8`).**
+  `v0.4.1` had build number `7`, and `.github/workflows/release.yml` requires a
+  strictly higher `versionCode` on each tagged release.
+- **Updated `GAPS.md`.** Replaced the missing-signing-key and
+  debug-signed-releases entries with the remaining `scripts/android-keystore`
+  helper-script gap.
+
 ## 2026-12-08: Release 0.4.1
 
 Bumped the app version from `0.4.0+6` to `0.4.1+7` and tagged `v0.4.1` to

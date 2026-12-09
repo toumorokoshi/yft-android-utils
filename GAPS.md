@@ -11,16 +11,12 @@ Iteration 2 (2026-10-26) replaced the home screen with a launcher grid of
 sub-apps and added the first one, a markdown editor with a 1x1 home
 screen widget per file.
 
-- **No release signing key.** CI signs the APK with the debug key until
-  the `ANDROID_KEYSTORE*` secrets are set (see
-  [docs/android.md](docs/android.md)). A script to create the keystore
-  and upload the secrets, like shireitou's `scripts/android-keystore`, is
-  not written.
-- **Releases are debug-signed until the key exists.** The release
-  workflow publishes `v*` tags, but without the `ANDROID_KEYSTORE*`
-  secrets each release is a debug-signed prerelease. Once the key is
-  set, the first signed release cannot update an install of an earlier
-  debug-signed one; it has to be uninstalled first.
+- **No keystore setup script.** The `ANDROID_KEYSTORE*` secrets are set in
+  CI (see [docs/android.md](docs/android.md)), so releases from `v0.4.2`
+  onward are release-signed, but a script to create a keystore and
+  upload the secrets, like shireitou's `scripts/android-keystore`, is not
+  written. Upgrading from an earlier debug-signed prerelease still
+  requires uninstalling once first.
 - **No app icon.** The app uses Flutter's default launcher icon.
 - **No device tests.** There are no `integration_test` tests run on an
   emulator, so CI does not start the app on Android. The Kotlin code (the
